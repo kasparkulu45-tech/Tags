@@ -1,0 +1,23 @@
+# Godot
+.godot/
+*.import.bak
+
+# Android build output
+android/
+*.apk
+*.aab
+
+# Signing — never commit
+*.keystore
+*.jks
+keystore.properties
+
+# Exports / builds
+build/
+exports/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
