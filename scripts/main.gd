@@ -1,5 +1,5 @@
 extends Node3D
-## Tags 5.8.0 ARMS FIX ONLY (analytic elbow IK no lag, shoulders on torso, wrist at cuff, thicker hand, remote arms same IK) on 5.7.0 PERFORMANCE FIX (distance culling, shadow cut, bot throttling, FPS + Performance Low/Med/High) on 5.6.0 HAND TRACKING (OpenXR tracked hands + pinch, controller fallback) on 5.5.0 EVERYTHING MAX AGAIN (Dino Valley + Robot Factory, Egg Hunt + Ring Rush) on 5.4.0 MAX EVERYTHING (Rainbow Falls + Bamboo Temple, Balloon Pop + Star Race) on 5.3.0 EVERYTHING MAX (Space Base + Mushroom Grove, Lava Floor + Treasure Hunt) on 5.2.0 ADD EVERYTHING QUICK MAX on 5.1.0 MAX EVERYTHING OUT on 5.0.0 PIRATE BAY + DESERT CANYON + CANDY KINGDOM on 4.9 GHOST MONKE CLONE (invisible player + visible decoy clone) on 4.8 PAINTBRAWL + WINTER FESTIVAL + GHOST BOSS on 4.7 MORE SHOP + CARNIVAL + SKY RUINS + COIN RUSH on 4.6 ROOM CODES (host code + join by code + LAN find) on 4.5 CUSTOM SOUNDS ONLY on 4.4 dark menu / 4.3 MAX QUALITY on 4.2 UNDERWATER DOME zone (concept B) on 4.1 ARMS FIX / 4.0 FRESH START: one big connected forest valley (~124m across),
+## Tags 5.9.0 PERFORMANCE FIX 2 (tiered culling, spatial contact grid, bot/anim throttling, particle caps, Auto performance) on 5.8.0 ARMS FIX ONLY (analytic elbow IK no lag, shoulders on torso, wrist at cuff, thicker hand, remote arms same IK) on 5.7.0 PERFORMANCE FIX (distance culling, shadow cut, bot throttling, FPS + Performance Low/Med/High) on 5.6.0 HAND TRACKING (OpenXR tracked hands + pinch, controller fallback) on 5.5.0 EVERYTHING MAX AGAIN (Dino Valley + Robot Factory, Egg Hunt + Ring Rush) on 5.4.0 MAX EVERYTHING (Rainbow Falls + Bamboo Temple, Balloon Pop + Star Race) on 5.3.0 EVERYTHING MAX (Space Base + Mushroom Grove, Lava Floor + Treasure Hunt) on 5.2.0 ADD EVERYTHING QUICK MAX on 5.1.0 MAX EVERYTHING OUT on 5.0.0 PIRATE BAY + DESERT CANYON + CANDY KINGDOM on 4.9 GHOST MONKE CLONE (invisible player + visible decoy clone) on 4.8 PAINTBRAWL + WINTER FESTIVAL + GHOST BOSS on 4.7 MORE SHOP + CARNIVAL + SKY RUINS + COIN RUSH on 4.6 ROOM CODES (host code + join by code + LAN find) on 4.5 CUSTOM SOUNDS ONLY on 4.4 dark menu / 4.3 MAX QUALITY on 4.2 UNDERWATER DOME zone (concept B) on 4.1 ARMS FIX / 4.0 FRESH START: one big connected forest valley (~124m across),
 ## arms/hands rebuilt from zero, zones joined by ground/paths/bridges.
 ## Tags 3.2.0 - ARKSIS legit template integrated: 1000+ working menu items
 ## (RGB presets, sound slots, practice drills/quests, finer levels) in the APK.
@@ -214,6 +214,17 @@ var fps_acc: float = 0.0
 var fps_frames: int = 0
 var perf_frame: int = 0
 var perf_stats: Dictionary = {}
+# 5.9 PERFORMANCE FIX 2
+var perf_auto_tier: String = "medium" # effective tier when mode=auto
+var perf_auto_acc: float = 0.0
+var perf_auto_frames: int = 0
+var perf_auto_low_time: float = 0.0
+var perf_auto_high_time: float = 0.0
+var perf_body_pos: Vector3 = Vector3.ZERO
+var contact_grid: Dictionary = {} # Vector2i cell -> Array[AABB]
+var contact_always: Array[AABB] = []
+var trunk_grid: Dictionary = {}
+var contact_checks_last: int = 0
 
 var sun: DirectionalLight3D
 var env: Environment
@@ -971,14 +982,15 @@ func _build_category_pages() -> Array:
 		["hud:off", "HUD: Off"], ["hud_compass:on", "HUD Compass: On"],
 		["hud_compass:off", "HUD Compass: Off"], ["hud_quest:on", "HUD Quest Tracker: On"],
 		["hud_quest:off", "HUD Quest Tracker: Off"],
+		["perf:auto", "Performance: Auto (recommended)"],
 		["perf:low", "Performance: Low (fastest)"],
 		["perf:medium", "Performance: Medium (default)"],
 		["perf:high", "Performance: High (pretty)"],
 		["fps:on", "FPS Counter: On"],
 		["fps:off", "FPS Counter: Off"],
-		["whatsnew:1", "What's New 5.8 (1/3)"],
-		["whatsnew:2", "What's New 5.8 (2/3)"],
-		["whatsnew:3", "What's New 5.8 (3/3)"],
+		["whatsnew:1", "What's New 5.9 (1/3)"],
+		["whatsnew:2", "What's New 5.9 (2/3)"],
+		["whatsnew:3", "What's New 5.9 (3/3)"],
 	])
 	if not grouped.has("QUESTS|options"):
 		grouped["QUESTS|options"] = []
@@ -1121,6 +1133,7 @@ func _ready() -> void:
 	_mp_setup()
 	_rescan_custom_sounds()
 	_apply_mods()
+	_build_contact_grid()
 	_apply_perf_mode(false)
 	if cosmetic != "none":
 		_apply_cosmetic(cosmetic)
@@ -1227,7 +1240,7 @@ func _cone(parent: Node, pos: Vector3, radius: float, height: float,
 	mesh.top_radius = 0.02
 	mesh.bottom_radius = radius
 	mesh.height = height
-	mesh.radial_segments = 10 # 5.7
+	mesh.radial_segments = 8 # 5.9
 	mesh.material = _mat(color)
 	mi.mesh = mesh
 	mi.position = pos
@@ -1262,8 +1275,8 @@ func _sphere(parent: Node, pos: Vector3, radius: float, color: Color, scale_v: V
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2.0
-	mesh.radial_segments = 12 # 5.7 fewer tris
-	mesh.rings = 8
+	mesh.radial_segments = 10 # 5.9 fewer tris
+	mesh.rings = 6
 	mesh.material = _mat(color)
 	mi.mesh = mesh
 	mi.position = pos
@@ -1278,7 +1291,7 @@ func _cylinder(parent: Node, pos: Vector3, radius: float, height: float, color: 
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
 	mesh.height = height
-	mesh.radial_segments = 10 # 5.7
+	mesh.radial_segments = 8 # 5.9
 	mesh.material = _mat(color)
 	mi.mesh = mesh
 	mi.position = pos
@@ -1454,20 +1467,26 @@ func _save_perf_cfg() -> void:
 	cfg.save("user://performance.cfg")
 
 
+func _perf_effective() -> String:
+	return perf_auto_tier if perf_mode == "auto" else perf_mode
+
+
 func _perf_ranges() -> Dictionary:
-	match perf_mode:
+	# 5.9: tighter than 5.7 (Kaspar still reported perf issues).
+	# Landmarks >=8m always visible; 3-8m structures get "large".
+	match _perf_effective():
 		"low":
-			return {"small": 28.0, "med": 48.0, "label": 35.0, "shadow_dist": 24.0,
+			return {"tiny": 13.0, "small": 20.0, "med": 36.0, "large": 60.0, "label": 24.0, "shadow_dist": 18.0,
 				"shadow_splits": DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
-				"render_scale": 0.78, "shadow_small": 1.2}
+				"render_scale": 0.72, "shadow_small": 1.6}
 		"high":
-			return {"small": 95.0, "med": 150.0, "label": 90.0, "shadow_dist": 95.0,
+			return {"tiny": 45.0, "small": 70.0, "med": 110.0, "large": 160.0, "label": 70.0, "shadow_dist": 70.0,
 				"shadow_splits": DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS,
-				"render_scale": 1.0, "shadow_small": 0.35}
+				"render_scale": 1.0, "shadow_small": 0.5}
 		_:
-			return {"small": 42.0, "med": 72.0, "label": 45.0, "shadow_dist": 40.0,
+			return {"tiny": 20.0, "small": 30.0, "med": 52.0, "large": 85.0, "label": 32.0, "shadow_dist": 30.0,
 				"shadow_splits": DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
-				"render_scale": 0.9, "shadow_small": 0.7}
+				"render_scale": 0.85, "shadow_small": 1.0}
 
 
 func _is_dynamic_node(n: Node) -> bool:
@@ -1502,10 +1521,17 @@ func _apply_perf_mode(save: bool) -> void:
 			stack.append(child)
 		if n == self or _is_dynamic_node(n):
 			continue
-		if n is Label3D:
+		if n is OmniLight3D:
+			# 5.9: point lights never cast shadows, fade out with distance.
+			var ol := n as OmniLight3D
+			ol.shadow_enabled = false
+			ol.distance_fade_enabled = true
+			ol.distance_fade_begin = float(r["med"])
+			ol.distance_fade_length = 12.0
+		elif n is Label3D:
 			var lab := n as Label3D
 			lab.visibility_range_end = float(r["label"])
-			lab.visibility_range_end_margin = 4.0
+			lab.visibility_range_end_margin = 3.0
 			culled += 1
 		elif n is GeometryInstance3D:
 			var gi := n as GeometryInstance3D
@@ -1515,13 +1541,21 @@ func _apply_perf_mode(save: bool) -> void:
 			if gi is Node3D:
 				var sc := (gi as Node3D).global_transform.basis.get_scale()
 				max_dim *= maxf(absf(sc.x), maxf(absf(sc.y), absf(sc.z)))
-			if max_dim < 1.4:
-				gi.visibility_range_end = float(r["small"])
-				gi.visibility_range_end_margin = 5.0
+			if max_dim < 0.8:
+				gi.visibility_range_end = float(r["tiny"])
+				gi.visibility_range_end_margin = 3.0
 				culled += 1
-			elif max_dim < 5.0:
+			elif max_dim < 1.4:
+				gi.visibility_range_end = float(r["small"])
+				gi.visibility_range_end_margin = 4.0
+				culled += 1
+			elif max_dim < 3.0:
 				gi.visibility_range_end = float(r["med"])
-				gi.visibility_range_end_margin = 8.0
+				gi.visibility_range_end_margin = 6.0
+				culled += 1
+			elif max_dim < 8.0:
+				gi.visibility_range_end = float(r["large"])
+				gi.visibility_range_end_margin = 10.0
 				culled += 1
 			else:
 				gi.visibility_range_end = 0.0 # landmarks always visible
@@ -2761,8 +2795,20 @@ func _build_ghost_clone() -> void:
 
 func _clone_ground_y(pos: Vector3) -> float:
 	var best := 0.0
-	for plat in platforms:
-		var top := plat.position.y + plat.size.y
+	var near_plats: Array = contact_always.duplicate()
+	if contact_grid.is_empty():
+		near_plats = platforms
+	else:
+		var ccx := int(floor(pos.x / 8.0))
+		var ccz := int(floor(pos.z / 8.0))
+		for gx in range(ccx - 1, ccx + 2):
+			for gz in range(ccz - 1, ccz + 2):
+				var cell: Array = contact_grid.get(Vector2i(gx, gz), [])
+				near_plats.append_array(cell)
+	contact_checks_last = near_plats.size()
+	for plat_v in near_plats:
+		var plat: AABB = plat_v
+		var top: float = plat.position.y + plat.size.y
 		if pos.x >= plat.position.x and pos.x <= plat.position.x + plat.size.x \
 				and pos.z >= plat.position.z and pos.z <= plat.position.z + plat.size.z \
 				and top <= pos.y + 1.4 and top > best:
@@ -3636,6 +3682,8 @@ func _apply_option(key: String) -> void:
 			perf_mode = value
 			_apply_perf_mode(true)
 			_mp_show_message("Performance: " + value.to_upper() + " (SETTINGS)", 4.0)
+			perf_auto_low_time = 0.0
+			perf_auto_high_time = 0.0
 		"fps":
 			fps_counter_on = value == "on"
 			if fps_label != null:
@@ -4892,7 +4940,7 @@ func _update_hud() -> void:
 	# 5.7: HUD text rebuild max 10x/sec (was every physics frame,
 	# iterating all mods + string joins). Cache already prevented
 	# label redraws; this stops the string work too.
-	if elapsed - hud_last_update < 0.1 and hud_last_update >= 0.0:
+	if elapsed - hud_last_update < 0.2 and hud_last_update >= 0.0:
 		return
 	hud_last_update = elapsed
 	var active: Array[String] = []
@@ -5292,11 +5340,41 @@ func _apply_hand_tracking() -> void:
 
 
 func _process(_delta: float) -> void:
+	# 5.9 Auto performance: sample FPS in VR, step tier down if
+	# sustained <50, up if sustained >68 (hysteresis, no flicker).
+	if perf_mode == "auto" and xr_active:
+		perf_auto_acc += _delta
+		perf_auto_frames += 1
+		if perf_auto_acc >= 1.0:
+			var afps := float(perf_auto_frames) / perf_auto_acc
+			perf_auto_acc = 0.0
+			perf_auto_frames = 0
+			if afps < 50.0:
+				perf_auto_low_time += 1.0
+				perf_auto_high_time = 0.0
+			elif afps > 68.0:
+				perf_auto_high_time += 1.0
+				perf_auto_low_time = 0.0
+			else:
+				perf_auto_low_time = 0.0
+				perf_auto_high_time = 0.0
+			if perf_auto_low_time >= 3.0 and perf_auto_tier != "low":
+				perf_auto_tier = "low" if perf_auto_tier == "medium" else "medium"
+				perf_auto_low_time = 0.0
+				_apply_perf_mode(false)
+				_mp_show_message("AUTO PERFORMANCE -> " + perf_auto_tier.to_upper(), 3.0)
+			elif perf_auto_high_time >= 10.0 and perf_auto_tier != "high":
+				perf_auto_tier = "medium" if perf_auto_tier == "low" else "high"
+				perf_auto_high_time = 0.0
+				_apply_perf_mode(false)
 	if fps_counter_on and fps_label != null:
 		fps_acc += _delta
 		fps_frames += 1
 		if fps_acc >= 0.5:
-			fps_label.text = "%d FPS  %s" % [int(round(float(fps_frames) / fps_acc)), perf_mode.to_upper()]
+			var plabel := perf_mode.to_upper()
+			if perf_mode == "auto":
+				plabel = "AUTO>" + perf_auto_tier.to_upper()
+			fps_label.text = "%d FPS  %s" % [int(round(float(fps_frames) / fps_acc)), plabel]
 			fps_acc = 0.0
 			fps_frames = 0
 	# v4.1: XR hand poses update for rendering after physics; arms
@@ -5310,6 +5388,7 @@ func _process(_delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	perf_frame += 1
+	perf_body_pos = _player_body_pos()
 	_apply_hand_tracking()
 	elapsed += delta
 	if xr_active and not height_calibrated and elapsed > 1.5:
@@ -5353,7 +5432,8 @@ func _physics_process(delta: float) -> void:
 	_update_arms_and_torso()
 	_update_camera_mod()
 	_update_menu_transform(delta)
-	_draw_menu_ray()
+	if perf_frame % 2 == 0:
+		_draw_menu_ray() # 5.9 raycast 30Hz not 60/72Hz
 	_update_hud()
 
 
@@ -5374,6 +5454,35 @@ func _gravity() -> float:
 
 
 
+func _build_contact_grid() -> void:
+	# 5.9: spatial grid (8m cells) so hand contact checks only
+	# nearby platforms/trunks instead of all ~950 every physics
+	# frame x2 hands. Huge AABBs go to the always list.
+	contact_grid.clear()
+	contact_always.clear()
+	trunk_grid.clear()
+	for plat in platforms:
+		var x0 := int(floor(plat.position.x / 8.0))
+		var x1 := int(floor((plat.position.x + plat.size.x) / 8.0))
+		var z0 := int(floor(plat.position.z / 8.0))
+		var z1 := int(floor((plat.position.z + plat.size.z) / 8.0))
+		if (x1 - x0 + 1) * (z1 - z0 + 1) > 36:
+			contact_always.append(plat)
+			continue
+		for cx in range(x0, x1 + 1):
+			for cz in range(z0, z1 + 1):
+				var key := Vector2i(cx, cz)
+				if not contact_grid.has(key):
+					contact_grid[key] = []
+				(contact_grid[key] as Array).append(plat)
+	for trunk in hand_trunks:
+		var base: Vector3 = trunk[0]
+		var key2 := Vector2i(int(floor(base.x / 8.0)), int(floor(base.z / 8.0)))
+		if not trunk_grid.has(key2):
+			trunk_grid[key2] = []
+		(trunk_grid[key2] as Array).append(trunk)
+
+
 func _hand_contact_y(pos: Vector3) -> float:
 	# Surface height the hand is touching, or -999 for no contact.
 	# Ground, platform tops/sides (decks, bridges, steps, stump, slide),
@@ -5383,8 +5492,19 @@ func _hand_contact_y(pos: Vector3) -> float:
 	if pos.y <= 0.52 and Vector2(pos.x, pos.z).length() <= AREA_RADIUS + 1.5:
 		best = 0.0
 		best_dist = absf(pos.y)
-	for plat in platforms:
-		var top := plat.position.y + plat.size.y
+	var near_plats: Array = contact_always.duplicate()
+	if contact_grid.is_empty():
+		near_plats = platforms
+	else:
+		var ccx := int(floor(pos.x / 8.0))
+		var ccz := int(floor(pos.z / 8.0))
+		for gx in range(ccx - 1, ccx + 2):
+			for gz in range(ccz - 1, ccz + 2):
+				near_plats.append_array(contact_grid.get(Vector2i(gx, gz), []))
+	contact_checks_last = near_plats.size()
+	for plat_v in near_plats:
+		var plat: AABB = plat_v
+		var top: float = plat.position.y + plat.size.y
 		var in_xz := pos.x >= plat.position.x - 0.18 and pos.x <= plat.position.x + plat.size.x + 0.18 \
 				and pos.z >= plat.position.z - 0.18 and pos.z <= plat.position.z + plat.size.z + 0.18
 		if in_xz and pos.y <= top + 0.45 and pos.y >= top - 0.36:
@@ -5395,7 +5515,15 @@ func _hand_contact_y(pos: Vector3) -> float:
 			# Side contact (climbing a deck/stump edge).
 			best = pos.y
 			best_dist = 0.0
-	for trunk in hand_trunks:
+	var near_trunks: Array = hand_trunks
+	if not trunk_grid.is_empty():
+		near_trunks = []
+		var tcx := int(floor(pos.x / 8.0))
+		var tcz := int(floor(pos.z / 8.0))
+		for gx2 in range(tcx - 1, tcx + 2):
+			for gz2 in range(tcz - 1, tcz + 2):
+				near_trunks.append_array(trunk_grid.get(Vector2i(gx2, gz2), []))
+	for trunk in near_trunks:
 		var base: Vector3 = trunk[0]
 		var radius: float = trunk[1]
 		var height: float = trunk[2]
@@ -5690,10 +5818,12 @@ func _update_bots(delta: float) -> void:
 				and not (gamemode == "hide_seek" and b.get("hiding", false)):
 			var dist_to_player := node.position.distance_to(body)
 			var interval := 0.0
-			if dist_to_player > 55.0:
+			if dist_to_player > 65.0:
+				interval = 0.5 # 5.9: 2Hz far
+			elif dist_to_player > 35.0:
 				interval = 0.25
-			elif dist_to_player > 25.0:
-				interval = 0.1
+			elif dist_to_player > 18.0:
+				interval = 0.125
 			if interval > 0.0:
 				b["perf_acc"] = float(b.get("perf_acc", 0.0)) + frame_delta
 				if float(b["perf_acc"]) < interval:
@@ -5939,6 +6069,9 @@ func _update_bananas(delta: float) -> void:
 		if b["taken"]:
 			continue
 		var node := b["node"] as Node3D
+		if not mods["banana_magnet"] and not mods["banana_vacuum"] \
+				and node.position.distance_squared_to(body) > 3600.0:
+			continue # 5.9 far banana: no spin/collect work
 		node.rotation.y += delta * 2.2
 		if mods["banana_magnet"] or mods["banana_vacuum"]:
 			var to_player := body - node.position
@@ -5987,8 +6120,8 @@ func _explode_banana(pos: Vector3) -> void:
 
 func _update_trails(delta: float) -> void:
 	trail_timer -= delta
-	if mods["trails"] and not _ghost_monke_on() and trail_timer <= 0.0:
-		trail_timer = 0.045
+	if mods["trails"] and not _ghost_monke_on() and trail_timer <= 0.0 and trail_nodes.size() < 140:
+		trail_timer = 0.07 if _perf_effective() == "low" else 0.045
 		for hand in [left_hand, right_hand]:
 			var c := _trail_style_color()
 			var puff := _sphere(self, hand.global_position, 0.07, c)
@@ -6041,7 +6174,7 @@ func _update_trails(delta: float) -> void:
 
 func _update_rain(delta: float) -> void:
 	rain_timer -= delta
-	if mods["rain_bananas"] and rain_timer <= 0.0 and rain_nodes.size() < 40:
+	if mods["rain_bananas"] and rain_timer <= 0.0 and rain_nodes.size() < 24:
 		rain_timer = 0.22
 		var root := Node3D.new()
 		add_child(root)
@@ -6564,7 +6697,10 @@ func _update_areas(delta: float) -> void:
 	# 4.2 dome life: fish circle the glass, bubbles rise, kelp sways,
 	# caustic rings drift. Cheap node transforms only (Quest perf).
 	var dome_c: Vector3 = AREA_CENTERS["dome"]
+	var dome_near := perf_body_pos.distance_squared_to(dome_c) < 4900.0
 	for f in dome_fish:
+		if not dome_near:
+			break
 		f["angle"] = float(f["angle"]) + delta * float(f["speed"])
 		var fa: float = f["angle"]
 		var fnode := f["node"] as Node3D
@@ -6575,12 +6711,16 @@ func _update_areas(delta: float) -> void:
 		fnode.rotation.y = atan2(fdir.x, fdir.z) + PI
 		fnode.rotation.z = sin(elapsed * 6.0 + float(f["phase"])) * 0.14
 	for b in dome_bubbles:
+		if not dome_near:
+			break
 		var bnode := b["node"] as MeshInstance3D
 		bnode.position.y += delta * float(b["speed"])
 		bnode.position.x = float(b["x"]) + sin(elapsed * 2.2 + float(b["phase"])) * 0.16
 		if bnode.position.y > float(b["top"]):
 			bnode.position.y = 0.35
 	for k in dome_kelp:
+		if not dome_near:
+			break
 		(k["node"] as Node3D).rotation.z = sin(elapsed * 1.25 + float(k["phase"])) * 0.085
 	for ci in range(dome_caustics.size()):
 		dome_caustics[ci].rotation.y = elapsed * 0.045 * float(ci + 1)
@@ -6590,6 +6730,8 @@ func _update_areas(delta: float) -> void:
 	# 4.7 carnival + sky life: wheel/carousel spin, ghosts bob,
 	# bulbs pulse, clouds drift. Cheap transforms only.
 	for spec in carnival_anim:
+		if (spec["node"] as Node3D).global_position.distance_squared_to(perf_body_pos) > 4900.0:
+			continue
 		var n := spec["node"] as Node3D
 		match String(spec["kind"]):
 			"wheel":
@@ -6606,6 +6748,8 @@ func _update_areas(delta: float) -> void:
 				var bs := 1.0 + sin(elapsed * 4.0 + float(spec["phase"])) * 0.3
 				n.scale = Vector3.ONE * bs
 	for spec2 in sky_anim:
+		if (spec2["node"] as Node3D).global_position.distance_squared_to(perf_body_pos) > 4900.0:
+			continue
 		var cn := spec2["node"] as Node3D
 		cn.position.x += delta * 0.35
 		cn.position.y = float(spec2["base_y"]) + sin(elapsed * 0.6 + float(spec2["phase"])) * 0.3
@@ -6613,6 +6757,8 @@ func _update_areas(delta: float) -> void:
 			cn.position.x = AREA_CENTERS["sky"].x - 17.0
 	# 4.8 winter life: tree bulbs pulse, star spins, snowmen bob.
 	for spec3 in winter_anim:
+		if (spec3["node"] as Node3D).global_position.distance_squared_to(perf_body_pos) > 4900.0:
+			continue
 		var wn := spec3["node"] as Node3D
 		match String(spec3["kind"]):
 			"bulb":
@@ -6627,6 +6773,8 @@ func _update_areas(delta: float) -> void:
 	# 5.0 zone life: flags/parrots/tumbleweed/lollipops bob+spin,
 	# treasures bob and collect for Coins (respawn 45s).
 	for spec50 in v50_anim:
+		if (spec50["node"] as Node3D).global_position.distance_squared_to(perf_body_pos) > 4900.0:
+			continue
 		var n50 := spec50["node"] as Node3D
 		match String(spec50["kind"]):
 			"flag":
@@ -6794,7 +6942,7 @@ func _build_v40_world() -> void:
 	platforms.append(AABB(throne + Vector3(-0.85, 0, -0.85), Vector3(1.7, 0.72, 1.7)))
 	_area_sign(throne + Vector3(0, 3.7, 0), "BANANA THRONE", Color(1.0, 0.85, 0.3), 56)
 	# Welcome sign at spawn (double-sided, off the sightline).
-	_sign(Vector3(-5.5, 0, 15.5), "TAGS 5.8\nARMS FIX\nHANDS = MOVE", PI)
+	_sign(Vector3(-5.5, 0, 15.5), "TAGS 5.9\nPERFORMANCE 2\nHANDS = MOVE", PI)
 	# Direction signpost left of spawn: every island readable at spawn.
 	var post_root := Node3D.new()
 	post_root.position = Vector3(-3.4, 0, 7.2)
@@ -7395,6 +7543,8 @@ func _mp_parse_test_args() -> void:
 				call_deferred("_v57_shots")
 			"--v58-shots":
 				call_deferred("_v58_shots")
+			"--v59-shots":
+				call_deferred("_v59_shots")
 			"--mp-selftest":
 				mp_test_mode = true
 				mp_test_role = "selftest"
@@ -9704,6 +9854,45 @@ func _mp_selftest() -> void:
 		print("[V57] PASS perf before_drawn=%d after_drawn=%d low_drawn=%d total=%d shadow_casters %d->%d shadow_dist=165->%d total_items=%d" % [int(before57["drawn"]), int(after57["drawn"]), int(low57["drawn"]), int(before57["total"]), int(before57["shadow_casters"]), int(after57["shadow_casters"]), int(sun.directional_shadow_max_distance), all57.size()])
 	else:
 		failures.append_array(v57_fail)
+	# 5.9 PERFORMANCE FIX 2 vs v5.8 baseline (Medium drawn 4312,
+	# Low 3170, shadow casters 1002 at spawn in v5.8 selftest).
+	var v59_fail: Array[String] = []
+	perf_mode = "medium"
+	_apply_perf_mode(false)
+	var med59 := _perf_measure(spawn_pos)
+	perf_mode = "low"
+	_apply_perf_mode(false)
+	var low59 := _perf_measure(spawn_pos)
+	perf_mode = "auto"
+	perf_auto_tier = "medium"
+	_apply_perf_mode(false)
+	var auto59 := _perf_measure(spawn_pos)
+	if int(med59["drawn"]) >= 4312:
+		v59_fail.append("v59_medium_not_better")
+	if int(low59["drawn"]) >= 3170:
+		v59_fail.append("v59_low_not_better")
+	if int(med59["shadow_casters"]) >= 1002:
+		v59_fail.append("v59_shadow_not_better")
+	if int(auto59["drawn"]) != int(med59["drawn"]):
+		v59_fail.append("v59_auto_medium_mismatch")
+	_build_contact_grid()
+	var contact_y59 := _hand_contact_y(Vector3(0.3, 0.2, 8.0))
+	if contact_y59 <= -100.0:
+		v59_fail.append("v59_contact_grid_broke_ground")
+	if contact_checks_last >= platforms.size() / 2:
+		v59_fail.append("v59_contact_grid_not_narrow")
+	var all59 := {}
+	for page59 in all_pages:
+		for item59 in page59["items"]:
+			all59[String(item59[0])] = true
+	if not all59.has("perf:auto"):
+		v59_fail.append("v59_auto_menu_missing")
+	perf_mode = "medium"
+	_apply_perf_mode(false)
+	if v59_fail.is_empty():
+		print("[V59] PASS perf2 medium_drawn=%d (v58 4312) low_drawn=%d (v58 3170) shadow_casters=%d (v58 1002) contact_checks=%d/%d auto=ok total_items=%d" % [int(med59["drawn"]), int(low59["drawn"]), int(med59["shadow_casters"]), contact_checks_last, platforms.size(), all59.size()])
+	else:
+		failures.append_array(v59_fail)
 	if failures.is_empty():
 		print("[MPTEST] SELFTEST PASS host/avatar/transform/sound/tag/modgun/bangun/cleanup/roomcode")
 		get_tree().quit(0)
@@ -10436,11 +10625,11 @@ func _show_quest(qid: String) -> void:
 func _show_whats_new(part: String) -> void:
 	match part:
 		"1":
-			_mp_show_message("5.8 ARMS FIX: shoulders on body, elbow no lag, wrist at cuff.", 7.0)
+			_mp_show_message("5.9 PERFORMANCE 2: tighter culling, Auto mode in SETTINGS.", 7.0)
 		"2":
-			_mp_show_message("5.8: test fast push, climb, hands down, reach far. Photo if still bad!", 7.0)
+			_mp_show_message("5.9: turn FPS Counter ON, tell me number if still slow.", 7.0)
 		_:
-			_mp_show_message("5.8: performance + hand tracking kept from 5.7/5.6.", 7.0)
+			_mp_show_message("5.9: arms + hand tracking kept. Try Performance Auto/Low.", 7.0)
 
 
 # ---------------------------------------------------------- gamemodes
@@ -10660,6 +10849,12 @@ func _trail_color_for(style: String) -> Color:
 
 # ------------------------------------------------------------ one-shots
 func _burst(pos: Vector3, count: int, colors: Array, speed: float = 3.0) -> void:
+	# 5.9 particle cap by perf tier (allocations + transparent draw).
+	var cap := 90 if _perf_effective() == "low" else (160 if _perf_effective() == "medium" else 320)
+	if trail_nodes.size() > cap:
+		return
+	if _perf_effective() == "low":
+		count = maxi(count / 2, 4)
 	for i in range(count):
 		var puff := _sphere(self, pos, 0.08, colors[i % colors.size()])
 		var mat := puff.mesh.material as StandardMaterial3D
@@ -11600,7 +11795,7 @@ func _end_ghost_event(caught: bool) -> void:
 func _update_weather(delta: float) -> void:
 	var kind := _effective_weather()
 	weather_timer -= delta
-	if kind != "clear" and weather_timer <= 0.0 and weather_nodes.size() < 80:
+	if kind != "clear" and weather_timer <= 0.0 and weather_nodes.size() < (36 if _perf_effective() == "low" else 60):
 		weather_timer = 0.03
 		var body := _player_body_pos()
 		var pos := body + Vector3(rng.randf_range(-11, 11), rng.randf_range(6, 10),
@@ -12638,6 +12833,8 @@ func _update_v51(delta: float) -> void:
 				sh["taken"] = false
 				node.visible = true
 			continue
+		if node.position.distance_squared_to(body) > 3600.0:
+			continue # 5.9 far shard
 		node.rotation.y += delta * 2.4
 		node.position.y = float(sh["base_y"]) + sin(elapsed * 2.2 + float(sh["phase"])) * 0.18
 		if not game_over and (node.position.distance_to(body) < 1.25
@@ -12782,6 +12979,8 @@ func _update_v52(delta: float) -> void:
 				orb["taken"] = false
 				node.visible = true
 			continue
+		if node.position.distance_squared_to(body) > 3600.0:
+			continue # 5.9 far orb
 		node.rotation.y += delta * 1.8
 		node.position.y = float(orb["base_y"]) + sin(elapsed * 1.9 + float(orb["phase"])) * 0.22
 		if not game_over and (node.position.distance_to(body) < 1.35 or node.position.distance_to(left_hand.global_position) < 0.9 or node.position.distance_to(right_hand.global_position) < 0.9):
@@ -13054,6 +13253,8 @@ func _update_v53(delta: float) -> void:
 		var node := spec["node"] as Node3D
 		if not is_instance_valid(node):
 			continue
+		if node.global_position.distance_squared_to(perf_body_pos) > 4900.0:
+			continue # 5.9 far zone anim
 		if String(spec["kind"]) == "spin":
 			node.rotation.y += delta * 0.7
 		else:
@@ -13421,6 +13622,8 @@ func _update_v54(delta: float) -> void:
 		var node := spec["node"] as Node3D
 		if not is_instance_valid(node):
 			continue
+		if node.global_position.distance_squared_to(perf_body_pos) > 4900.0:
+			continue # 5.9 far zone anim
 		node.position.y = float(spec["base_y"]) + sin(elapsed * 1.9 + float(spec["phase"])) * 0.24
 		node.rotation.y += delta * 0.7
 	if game_over:
@@ -13809,6 +14012,8 @@ func _update_v55(delta: float) -> void:
 		var node := spec["node"] as Node3D
 		if not is_instance_valid(node):
 			continue
+		if node.global_position.distance_squared_to(perf_body_pos) > 4900.0:
+			continue # 5.9 far zone anim
 		if String(spec.get("kind", "bob")) == "spin":
 			node.rotation.z += delta * 1.1
 		else:
@@ -14081,4 +14286,48 @@ func _v58_shots() -> void:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png("/tmp/tags58_%s_shot.png" % pose[0])
 		print("[SHOT] v58_%s" % pose[0])
+	get_tree().quit(0)
+
+
+func _v59_shots() -> void:
+	if desktop_help != null:
+		desktop_help.visible = false
+	if desktop_menu != null:
+		desktop_menu.visible = false
+	_set_gamemode("free_roam")
+	_teleport_to_map("forest")
+	_apply_cosmetic("none")
+	shop_pet = "none"
+	_build_pet("none")
+	perf_mode = "medium"
+	_apply_perf_mode(false)
+	rig.position = Vector3(0, 0, 18)
+	velocity = Vector3.ZERO
+	desktop_yaw = 0.0
+	desktop_pitch = -0.12
+	camera.position = Vector3(0, 1.7, 0)
+	left_hand.position = Vector3(-0.38, 0.85, -0.62)
+	right_hand.position = Vector3(0.38, 0.85, -0.62)
+	fps_counter_on = false
+	if fps_label != null:
+		fps_label.visible = true
+		fps_label.text = "FPS COUNTER  MEDIUM"
+	_set_menu_open(false)
+	menu_root.visible = false
+	for i in range(34):
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/tags59_forest_shot.png")
+	print("[SHOT] v59_forest")
+	_set_menu_open(true)
+	_menu_action("cat:SETTINGS")
+	var vis59 := _visible_pages()
+	for pi59 in range(vis59.size()):
+		for item59 in vis59[pi59]["items"]:
+			if String(item59[0]) == "perf:auto":
+				menu_page = pi59
+	_refresh_menu()
+	for i in range(20):
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/tags59_menu_shot.png")
+	print("[SHOT] v59_menu cat=SETTINGS")
 	get_tree().quit(0)
