@@ -1,5 +1,5 @@
 extends Node3D
-## Tags 5.9.0 PERFORMANCE FIX 2 (tiered culling, spatial contact grid, bot/anim throttling, particle caps, Auto performance) on 5.8.0 ARMS FIX ONLY (analytic elbow IK no lag, shoulders on torso, wrist at cuff, thicker hand, remote arms same IK) on 5.7.0 PERFORMANCE FIX (distance culling, shadow cut, bot throttling, FPS + Performance Low/Med/High) on 5.6.0 HAND TRACKING (OpenXR tracked hands + pinch, controller fallback) on 5.5.0 EVERYTHING MAX AGAIN (Dino Valley + Robot Factory, Egg Hunt + Ring Rush) on 5.4.0 MAX EVERYTHING (Rainbow Falls + Bamboo Temple, Balloon Pop + Star Race) on 5.3.0 EVERYTHING MAX (Space Base + Mushroom Grove, Lava Floor + Treasure Hunt) on 5.2.0 ADD EVERYTHING QUICK MAX on 5.1.0 MAX EVERYTHING OUT on 5.0.0 PIRATE BAY + DESERT CANYON + CANDY KINGDOM on 4.9 GHOST MONKE CLONE (invisible player + visible decoy clone) on 4.8 PAINTBRAWL + WINTER FESTIVAL + GHOST BOSS on 4.7 MORE SHOP + CARNIVAL + SKY RUINS + COIN RUSH on 4.6 ROOM CODES (host code + join by code + LAN find) on 4.5 CUSTOM SOUNDS ONLY on 4.4 dark menu / 4.3 MAX QUALITY on 4.2 UNDERWATER DOME zone (concept B) on 4.1 ARMS FIX / 4.0 FRESH START: one big connected forest valley (~124m across),
+## Tags 6.0.0 QUALITY FOCUS (19->13 maps: removed Winter Festival, Desert Canyon, Candy Kingdom, Mushroom Grove, Rainbow Falls, Bamboo Temple; bots 38->26; spawn/forest polish, signpost readable) on 5.9.0 PERFORMANCE FIX 2 (tiered culling, spatial contact grid, bot/anim throttling, particle caps, Auto performance) on 5.8.0 ARMS FIX ONLY (analytic elbow IK no lag, shoulders on torso, wrist at cuff, thicker hand, remote arms same IK) on 5.7.0 PERFORMANCE FIX (distance culling, shadow cut, bot throttling, FPS + Performance Low/Med/High) on 5.6.0 HAND TRACKING (OpenXR tracked hands + pinch, controller fallback) on 5.5.0 EVERYTHING MAX AGAIN (Dino Valley + Robot Factory, Egg Hunt + Ring Rush) on 5.4.0 MAX EVERYTHING (Rainbow Falls + Bamboo Temple, Balloon Pop + Star Race) on 5.3.0 EVERYTHING MAX (Space Base + Mushroom Grove, Lava Floor + Treasure Hunt) on 5.2.0 ADD EVERYTHING QUICK MAX on 5.1.0 MAX EVERYTHING OUT on 5.0.0 PIRATE BAY + DESERT CANYON + CANDY KINGDOM on 4.9 GHOST MONKE CLONE (invisible player + visible decoy clone) on 4.8 PAINTBRAWL + WINTER FESTIVAL + GHOST BOSS on 4.7 MORE SHOP + CARNIVAL + SKY RUINS + COIN RUSH on 4.6 ROOM CODES (host code + join by code + LAN find) on 4.5 CUSTOM SOUNDS ONLY on 4.4 dark menu / 4.3 MAX QUALITY on 4.2 UNDERWATER DOME zone (concept B) on 4.1 ARMS FIX / 4.0 FRESH START: one big connected forest valley (~124m across),
 ## arms/hands rebuilt from zero, zones joined by ground/paths/bridges.
 ## Tags 3.2.0 - ARKSIS legit template integrated: 1000+ working menu items
 ## (RGB presets, sound slots, practice drills/quests, finer levels) in the APK.
@@ -607,11 +607,8 @@ const AREA_CENTERS: Dictionary = {
 	"snow": Vector3(-44, 0, 36), "volcano": Vector3(-50, 0, -26),
 	"dome": Vector3(32, 0, 40),
 	"carnival": Vector3(0, 0, 50), "sky": Vector3(28, 0, -42),
-	"winter": Vector3(-27, 0, 47),
-	"pirate": Vector3(70, 0, 4), "desert": Vector3(-70, 0, 4),
-	"candy": Vector3(-36, 0, -64),
-	"space": Vector3(60, 0, -56), "mushroom": Vector3(-60, 0, 60),
-	"rainbow": Vector3(66, 0, 58), "bamboo": Vector3(-66, 0, -52),
+	"pirate": Vector3(70, 0, 4),
+	"space": Vector3(60, 0, -56),
 	"dino": Vector3(20, 0, 84), "robot": Vector3(-20, 0, -80),
 }
 const AREA_SPAWNS: Dictionary = {
@@ -620,11 +617,8 @@ const AREA_SPAWNS: Dictionary = {
 	"snow": Vector3(-31, 0, 27), "volcano": Vector3(-34, 0, -18),
 	"dome": Vector3(25, 0, 36.5),
 	"carnival": Vector3(0, 0, 40), "sky": Vector3(20, 0, -34),
-	"winter": Vector3(-18.5, 0, 40.5),
-	"pirate": Vector3(58, 0, 2), "desert": Vector3(-58, 0, 2),
-	"candy": Vector3(-28, 0, -52),
-	"space": Vector3(50, 0, -47), "mushroom": Vector3(-51, 0, 51),
-	"rainbow": Vector3(58, 0, 50), "bamboo": Vector3(-55, 0, -43),
+	"pirate": Vector3(58, 0, 2),
+	"space": Vector3(50, 0, -47),
 	"dino": Vector3(14, 0, 72), "robot": Vector3(-14, 0, -68),
 }
 const AREA_NAMES: Dictionary = {
@@ -633,11 +627,8 @@ const AREA_NAMES: Dictionary = {
 	"snow": "Snow Mountain", "volcano": "Volcano",
 	"dome": "Underwater Dome",
 	"carnival": "Haunted Carnival", "sky": "Sky Ruins",
-	"winter": "Winter Festival",
-	"pirate": "Pirate Bay", "desert": "Desert Canyon",
-	"candy": "Candy Kingdom",
-	"space": "Space Base", "mushroom": "Mushroom Grove",
-	"rainbow": "Rainbow Falls", "bamboo": "Bamboo Temple",
+	"pirate": "Pirate Bay",
+	"space": "Space Base",
 	"dino": "Dino Valley", "robot": "Robot Factory",
 }
 const AREA_RADIUS := 110.0 # whole-valley boundary (220m across, v5.5)
@@ -747,8 +738,6 @@ var coin_rush_wave: int = 0
 var carnival_anim: Array = [] # [{node, kind, phase, base_y}]
 var sky_anim: Array = []
 # 4.8 Paintbrawl + Winter Festival + Ghost Boss.
-var winter_anim: Array = [] # [{node, kind, phase, base_y}]
-var winter_gifts: Array = [] # [{node, taken, timer, base_y}]
 # 5.0 Pirate/Desert/Candy zones.
 var v50_anim: Array = [] # [{node, kind, phase, base_y, base_x}]
 var v50_treasures: Array = [] # [{node, taken, timer, base_y, zone}]
@@ -877,12 +866,8 @@ func _build_category_pages() -> Array:
 		["map:dome", "Map: Underwater Dome"],
 		["map:carnival", "Map: Haunted Carnival"],
 		["map:sky", "Map: Sky Ruins"],
-		["map:winter", "Map: Winter Festival"],
 		["map:pirate", "Map: Pirate Bay"],
-		["map:desert", "Map: Desert Canyon"],
-		["map:candy", "Map: Candy Kingdom"],
-		["map:space", "Map: Space Base"], ["map:mushroom", "Map: Mushroom Grove"],
-		["map:rainbow", "Map: Rainbow Falls"], ["map:bamboo", "Map: Bamboo Temple"],
+		["map:space", "Map: Space Base"],
 		["map:dino", "Map: Dino Valley"], ["map:robot", "Map: Robot Factory"],
 		["daynight:off", "Day/Night: Off"], ["daynight:cycle", "Day/Night: Cycle"],
 		["voice_mic:on", "Voice Mic: On (in room)"], ["voice_mic:off", "Voice Mic: Muted"],
@@ -988,9 +973,9 @@ func _build_category_pages() -> Array:
 		["perf:high", "Performance: High (pretty)"],
 		["fps:on", "FPS Counter: On"],
 		["fps:off", "FPS Counter: Off"],
-		["whatsnew:1", "What's New 5.9 (1/3)"],
-		["whatsnew:2", "What's New 5.9 (2/3)"],
-		["whatsnew:3", "What's New 5.9 (3/3)"],
+		["whatsnew:1", "What's New 6.0 (1/3)"],
+		["whatsnew:2", "What's New 6.0 (2/3)"],
+		["whatsnew:3", "What's New 6.0 (3/3)"],
 	])
 	if not grouped.has("QUESTS|options"):
 		grouped["QUESTS|options"] = []
@@ -1112,7 +1097,7 @@ func _ready() -> void:
 	_build_v40_extras()
 	_load_quests()
 	_load_shop()
-	_build_bots(38) # 19 roaming (one per area) + 19 party bots
+	_build_bots(26) # 13 roaming (one per area) + 13 party bots
 	_build_bananas(12)
 	_load_leaderboard()
 	_build_terminal()
@@ -1130,6 +1115,7 @@ func _ready() -> void:
 	_build_v53_modes()
 	_build_v54_modes()
 	_build_v55_modes()
+	_build_v60_polish()
 	_mp_setup()
 	_rescan_custom_sounds()
 	_apply_mods()
@@ -1608,7 +1594,7 @@ func _perf_measure(from_pos: Vector3) -> Dictionary:
 func _build_environment() -> void:
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52.0, -35.0, 0.0)
-	sun.light_energy = 1.48 # 5.5 max
+	sun.light_energy = 1.52 # 6.0 quality focus
 	sun.light_color = Color(1.0, 0.94, 0.84)
 	sun.shadow_opacity = 0.88
 	sun.shadow_enabled = true
@@ -1641,11 +1627,11 @@ func _build_environment() -> void:
 	env.adjustment_enabled = true
 	env.adjustment_brightness = 1.0
 	env.adjustment_contrast = 1.09
-	env.adjustment_saturation = 1.08 # 5.5 richer colour
+	env.adjustment_saturation = 1.10 # 6.0 richer colour
 	env.tonemap_exposure = 1.07
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.72, 0.80, 0.92)
-	env.ambient_light_energy = 0.40
+	env.ambient_light_energy = 0.43
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.55, 0.75, 0.92)
 	env.fog_density = 0.0015 # 5.5 clearer far zones
@@ -2002,7 +1988,7 @@ func _build_arena() -> void:
 		path.rotation.y = spec[2]
 		path.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Long dirt paths hub -> every zone (readable routes across valley).
-	for key in ["city", "cave", "beach", "snow", "volcano", "carnival", "sky", "winter", "pirate", "desert", "candy", "space", "mushroom", "rainbow", "bamboo", "dino", "robot"]:
+	for key in ["city", "cave", "beach", "snow", "volcano", "carnival", "sky", "pirate", "space", "dino", "robot"]:
 		var dest: Vector3 = AREA_CENTERS[key]
 		var midp := dest * 0.5
 		var path := _tbox(self, midp + Vector3(0, 0.018, 0),
@@ -2019,7 +2005,7 @@ func _build_arena() -> void:
 
 	# 4.3 ground detail: mown/rough grass patches + tiny flowers,
 	# flat discs (no shadow cost), kept out of spawn sightlines.
-	for i in range(90):
+	for i in range(130): # 6.0 denser ground detail
 		var ga := rng.randf() * TAU
 		var gp := Vector3(cos(ga) * rng.randf_range(6.0, 57.0), 0.012,
 			sin(ga) * rng.randf_range(6.0, 57.0))
@@ -2170,7 +2156,7 @@ func _build_arena_extras() -> void:
 
 	# Bushes and extra rocks (3.1: small varied clusters, never in
 	# the spawn clearing/sightlines, so they cannot block the view).
-	for i in range(34):
+	for i in range(46): # 6.0 denser bushes
 		var p := _random_arena_pos(5.0, 58.0)
 		if _in_spawn_clearing(p):
 			continue
@@ -2489,14 +2475,8 @@ func _build_v40_extras() -> void:
 	_add_zipline(Vector3(-20, 7.5, -14), Vector3(-40, 5.0, -22), "ZIPLINE TO VOLCANO")
 	_add_zipline(Vector3(10, 7.0, 16), Vector3(4, 5.5, 38), "ZIPLINE TO CARNIVAL")
 	_add_zipline(Vector3(14, 8.0, -18), Vector3(24, 7.0, -36), "ZIPLINE TO SKY RUINS")
-	_add_zipline(Vector3(-10, 7.0, 16), Vector3(-21, 5.5, 40), "ZIPLINE TO WINTER")
 	_add_zipline(Vector3(22, 7.5, 2), Vector3(56, 5.5, 2), "ZIPLINE TO PIRATE BAY")
-	_add_zipline(Vector3(-22, 7.5, 2), Vector3(-56, 5.5, 2), "ZIPLINE TO DESERT")
-	_add_zipline(Vector3(-12, 8.0, -20), Vector3(-26, 6.0, -50), "ZIPLINE TO CANDY")
 	_add_zipline(Vector3(24, 8.0, -22), Vector3(48, 6.0, -45), "ZIPLINE TO SPACE BASE")
-	_add_zipline(Vector3(-18, 7.5, 20), Vector3(-48, 5.5, 48), "ZIPLINE TO MUSHROOMS")
-	_add_zipline(Vector3(20, 7.5, 18), Vector3(50, 5.5, 44), "ZIPLINE TO RAINBOW FALLS")
-	_add_zipline(Vector3(-20, 7.5, -18), Vector3(-50, 5.5, -40), "ZIPLINE TO BAMBOO TEMPLE")
 	_add_zipline(Vector3(8, 7.5, 20), Vector3(16, 5.5, 68), "ZIPLINE TO DINO VALLEY")
 	_add_zipline(Vector3(-8, 7.5, -20), Vector3(-16, 5.5, -64), "ZIPLINE TO ROBOT FACTORY")
 	_add_slide(AREA_CENTERS["carnival"] + Vector3(0, 6.8, 9), AREA_CENTERS["carnival"] + Vector3(7, 0.3, 1), Color(0.75, 0.4, 0.65), 1.6)
@@ -2691,14 +2671,14 @@ func _bot_materials(node: Node3D) -> Array:
 
 
 func _build_bots(count: int) -> void:
-	var area_keys := ["forest", "city", "cave", "beach", "snow", "volcano", "dome", "carnival", "sky", "winter", "pirate", "desert", "candy", "space", "mushroom", "rainbow", "bamboo", "dino", "robot"]
+	var area_keys := ["forest", "city", "cave", "beach", "snow", "volcano", "dome", "carnival", "sky", "pirate", "space", "dino", "robot"]
 	for i in range(count):
 		var area: String = area_keys[i % area_keys.size()]
 		var node := _make_gorilla(self, BOT_COLORS[i % BOT_COLORS.size()])
 		var bot_mats := _bot_materials(node)
 		var home := {"area": area}
 		node.position = _bot_home_pos(home, 7.0, 19.0)
-		var active := i < 19 # one roaming bot per area; rest = Bot Party
+		var active := i < 13 # one roaming bot per area; rest = Bot Party
 		node.visible = active
 		var blabel := _label3d(node, "", Vector3(0, 2.2, 0), 64, Color(1.0, 0.85, 0.3))
 		blabel.pixel_size = 0.0038
@@ -2722,7 +2702,7 @@ func _build_bots(count: int) -> void:
 			"banned_timer": 0.0, "bot_trail_timer": 0.0,
 			"node": node, "target": _bot_home_pos(home),
 			"speed": rng.randf_range(2.1, 3.7), "cooldown": 0.0, # 5.5 livelier bots
-			"bob": rng.randf() * TAU, "active": active, "party": i >= 19,
+			"bob": rng.randf() * TAU, "active": active, "party": i >= 13,
 			"vel": Vector3.ZERO, "airborne": false, "spin": Vector3.ZERO,
 			"mats": bot_mats, "arm_l": node.get_node("ArmL"), "arm_r": node.get_node("ArmR"), "flash": 0.0, "head": node.get_node("Head"),
 			"color": BOT_COLORS[i % BOT_COLORS.size()], "infected": false,
@@ -6755,21 +6735,6 @@ func _update_areas(delta: float) -> void:
 		cn.position.y = float(spec2["base_y"]) + sin(elapsed * 0.6 + float(spec2["phase"])) * 0.3
 		if cn.position.x > AREA_CENTERS["sky"].x + 17.0:
 			cn.position.x = AREA_CENTERS["sky"].x - 17.0
-	# 4.8 winter life: tree bulbs pulse, star spins, snowmen bob.
-	for spec3 in winter_anim:
-		if (spec3["node"] as Node3D).global_position.distance_squared_to(perf_body_pos) > 4900.0:
-			continue
-		var wn := spec3["node"] as Node3D
-		match String(spec3["kind"]):
-			"bulb":
-				var ws := 1.0 + sin(elapsed * 3.5 + float(spec3["phase"])) * 0.35
-				wn.scale = Vector3.ONE * ws
-			"star":
-				wn.rotation.y = elapsed * 1.4
-				wn.position.y = float(spec3["base_y"]) + sin(elapsed * 2.0) * 0.12
-			"snowman":
-				wn.position.y = float(spec3["base_y"]) + abs(sin(elapsed * 2.2 + float(spec3["phase"]))) * 0.12
-				wn.rotation.y = sin(elapsed * 1.1 + float(spec3["phase"])) * 0.35
 	# 5.0 zone life: flags/parrots/tumbleweed/lollipops bob+spin,
 	# treasures bob and collect for Coins (respawn 45s).
 	for spec50 in v50_anim:
@@ -6825,14 +6790,8 @@ func _build_new_areas() -> void:
 	_build_volcano()
 	_build_carnival()
 	_build_sky_ruins()
-	_build_winter()
 	_build_pirate()
-	_build_desert()
-	_build_candy()
 	_build_space()
-	_build_mushroom()
-	_build_rainbow()
-	_build_bamboo()
 	_build_dino()
 	_build_robot()
 	_build_v40_world()
@@ -6942,7 +6901,7 @@ func _build_v40_world() -> void:
 	platforms.append(AABB(throne + Vector3(-0.85, 0, -0.85), Vector3(1.7, 0.72, 1.7)))
 	_area_sign(throne + Vector3(0, 3.7, 0), "BANANA THRONE", Color(1.0, 0.85, 0.3), 56)
 	# Welcome sign at spawn (double-sided, off the sightline).
-	_sign(Vector3(-5.5, 0, 15.5), "TAGS 5.9\nPERFORMANCE 2\nHANDS = MOVE", PI)
+	_sign(Vector3(-5.5, 0, 15.5), "TAGS 6.0\n13 BEST MAPS\nHANDS = MOVE", PI)
 	# Direction signpost left of spawn: every island readable at spawn.
 	var post_root := Node3D.new()
 	post_root.position = Vector3(-3.4, 0, 7.2)
@@ -6957,22 +6916,16 @@ func _build_v40_world() -> void:
 		["UNDERWATER DOME v>", Color(0.65, 0.95, 1.0)],
 		["HAUNTED CARNIVAL v", Color(1.0, 0.65, 0.45)],
 		["SKY RUINS ^>", Color(0.85, 0.9, 1.0)],
-		["WINTER FESTIVAL <v", Color(0.75, 0.95, 1.0)],
 		["PIRATE BAY >", Color(1.0, 0.85, 0.45)],
-		["DESERT CANYON <", Color(1.0, 0.75, 0.45)],
-		["CANDY KINGDOM <^", Color(1.0, 0.65, 0.9)],
 		["SPACE BASE ^>", Color(0.65, 0.9, 1.0)],
-		["MUSHROOM GROVE <v", Color(0.75, 1.0, 0.65)],
-		["RAINBOW FALLS v>", Color(1.0, 0.65, 0.85)],
-		["BAMBOO TEMPLE <^", Color(0.6, 1.0, 0.7)],
 		["DINO VALLEY v", Color(0.65, 1.0, 0.5)],
 		["ROBOT FACTORY ^", Color(0.55, 0.95, 1.0)]]
 	for di in range(dir_specs.size()):
-		var by2 := 3.95 - float(di) * 0.22
-		_box(post_root, Vector3(0, by2, 0), Vector3(3.05, 0.30, 0.05), Color(0.30, 0.20, 0.12))
+		var by2 := 4.05 - float(di) * 0.30 # 6.0 fewer boards, readable
+		_box(post_root, Vector3(0, by2, 0), Vector3(3.25, 0.36, 0.05), Color(0.30, 0.20, 0.12))
 		for side_sign in [1.0, -1.0]:
 			var dl := _label3d(post_root, dir_specs[di][0], Vector3(0, by2, side_sign * 0.045), 64, dir_specs[di][1])
-			dl.pixel_size = 0.0026
+			dl.pixel_size = 0.0034 # 6.0 readable signpost
 			dl.outline_size = 14
 			dl.no_depth_test = false
 			dl.double_sided = false
@@ -7545,6 +7498,8 @@ func _mp_parse_test_args() -> void:
 				call_deferred("_v58_shots")
 			"--v59-shots":
 				call_deferred("_v59_shots")
+			"--v60-shots":
+				call_deferred("_v60_shots")
 			"--mp-selftest":
 				mp_test_mode = true
 				mp_test_role = "selftest"
@@ -8918,13 +8873,13 @@ func _mp_selftest() -> void:
 		print("[DOMETEST] PASS fish=%d bubbles=%d kelp=%d teleport+contact+menu" % [dome_fish.size(), dome_bubbles.size(), dome_kelp.size()])
 	_teleport_to_map("forest")
 	# v6 test: 6 areas, roaming bots, quests, hunt/king, HUD, weather.
-	if AREA_CENTERS.size() != 19:
+	if AREA_CENTERS.size() != 13:
 		failures.append("areas_%d" % AREA_CENTERS.size())
 	var bot_areas := {}
 	for b in bots:
 		if b["active"]:
 			bot_areas[String(b.get("area", ""))] = true
-	if bot_areas.size() < 19:
+	if bot_areas.size() < 13:
 		failures.append("bot_areas_%d" % bot_areas.size())
 	for map_key in ["snow", "volcano"]:
 		_teleport_to_map(map_key)
@@ -8958,7 +8913,7 @@ func _mp_selftest() -> void:
 	if mods.size() < 80:
 		failures.append("mods_%d" % mods.size())
 	if failures.is_empty():
-		print("[V6TEST] PASS areas=17 bot_areas=%d cosmetics=%d builtin_sounds=%d quests=%d mods=%d hud=compass+quest" % [bot_areas.size(), COSMETIC_KINDS.size(), SOUNDBOARD_KEYS.size(), QUEST_DEFS.size(), mods.size()])
+		print("[V6TEST] PASS areas=13 bot_areas=%d cosmetics=%d builtin_sounds=%d quests=%d mods=%d hud=compass+quest" % [bot_areas.size(), COSMETIC_KINDS.size(), SOUNDBOARD_KEYS.size(), QUEST_DEFS.size(), mods.size()])
 	# 2.0 count test: 200+ unique selectable items, by category.
 	var seen := {}
 	var cat_counts := {}
@@ -9374,33 +9329,15 @@ func _mp_selftest() -> void:
 	remote_players.erase(424242)
 	if failures.size() == f47:
 		print("[V47] PASS shop=%d cosmetics=%d pets=%d hands=%d zones=9 carnival_anim=%d sky_anim=%d coin_rush=ok total_items=%d" % [SHOP_CATALOG.size(), COSMETIC_KINDS.size(), PET_KINDS.size(), HAND_ITEM_KINDS.size(), carnival_anim.size(), sky_anim.size(), all47.size()])
-	# 4.8 Paintbrawl + Winter + Ghost Boss.
+	# 4.8 Paintbrawl + Ghost Boss (Winter removed 6.0).
 	var f48 := failures.size()
 	var all48 := {}
 	for page48 in all_pages:
 		for item48 in page48["items"]:
 			all48[String(item48[0])] = true
-	for mk48 in ["gamemode:paint_brawl", "gamemode:ghost_boss", "map:winter"]:
+	for mk48 in ["gamemode:paint_brawl", "gamemode:ghost_boss"]:
 		if not all48.has(mk48):
 			failures.append("menu_missing_%s" % mk48)
-	if winter_anim.size() < 40 or winter_gifts.size() != 10:
-		failures.append("winter_props_%d_%d" % [winter_anim.size(), winter_gifts.size()])
-	_teleport_to_map("winter")
-	await get_tree().physics_frame
-	if current_map != "winter":
-		failures.append("travel_winter")
-	var wspawn: Vector3 = AREA_SPAWNS["winter"]
-	if _hand_contact_y(wspawn + Vector3(0.3, 0.5, 0)) < -100.0:
-		failures.append("winter_spawn_contact")
-	if _hand_contact_y(AREA_CENTERS["winter"] + Vector3(8.5, 7.0, 6)) < 6.2:
-		failures.append("winter_slide_tower_contact")
-	# Gift collect.
-	var coins48 := arksis_coins
-	var gift0 := winter_gifts[0]["node"] as Node3D
-	rig.position = gift0.position - Vector3(0, 0.9, 0)
-	_update_v48(0.016)
-	if not winter_gifts[0]["taken"] or arksis_coins <= coins48:
-		failures.append("winter_gift_collect")
 	# Paintbrawl teams + projectile splat/score.
 	_set_gamemode("paint_brawl")
 	await get_tree().physics_frame
@@ -9447,7 +9384,7 @@ func _mp_selftest() -> void:
 		failures.append("boss_defeat_reward")
 	_set_gamemode("tag_rush")
 	if failures.size() == f48:
-		print("[V48] PASS paint_teams=%d/%d winter_anim=%d gifts=%d boss_phases=3 total_items=%d" % [blue_bots, red_bots, winter_anim.size(), winter_gifts.size(), all48.size()])
+		print("[V48] PASS paint_teams=%d/%d boss_phases=3 total_items=%d" % [blue_bots, red_bots, all48.size()])
 	# 4.9 Ghost Monke: invisible player + visible clone decoy.
 	var f49 := failures.size()
 	_set_gamemode("free_roam")
@@ -9516,12 +9453,12 @@ func _mp_selftest() -> void:
 	for page50 in all_pages:
 		for item50 in page50["items"]:
 			all50[String(item50[0])] = true
-	for mk50 in ["map:pirate", "map:desert", "map:candy"]:
+	for mk50 in ["map:pirate"]:
 		if not all50.has(mk50):
 			failures.append("menu_missing_%s" % mk50)
-	if v50_anim.size() < 30 or v50_treasures.size() < 9:
+	if v50_anim.size() < 8 or v50_treasures.size() < 6:
 		failures.append("v50_props_%d_%d" % [v50_anim.size(), v50_treasures.size()])
-	for zone50 in ["pirate", "desert", "candy"]:
+	for zone50 in ["pirate"]:
 		_teleport_to_map(zone50)
 		await get_tree().physics_frame
 		if current_map != zone50:
@@ -9540,12 +9477,12 @@ func _mp_selftest() -> void:
 		failures.append("treasure_collect")
 	_teleport_to_map("forest")
 	if failures.size() == f50:
-		print("[V50] PASS zones=15 pirate+desert+candy anim=%d treasures=%d total_items=%d" % [v50_anim.size(), v50_treasures.size(), all50.size()])
+		print("[V50] PASS zones=13 pirate anim=%d treasures=%d total_items=%d" % [v50_anim.size(), v50_treasures.size(), all50.size()])
 	# 5.1 MAX checks.
 	var v51_fail: Array = []
-	if v51_shards.size() < 45:
+	if v51_shards.size() < 39:
 		v51_fail.append("shards_%d" % v51_shards.size())
-	if v51_props < 100:
+	if v51_props < 80:
 		v51_fail.append("props_%d" % v51_props)
 	if SHOP_CATALOG.size() < 107:
 		v51_fail.append("shop_%d" % SHOP_CATALOG.size())
@@ -9574,9 +9511,9 @@ func _mp_selftest() -> void:
 	else:
 		failures.append_array(v51_fail)
 	var v52_fail: Array = []
-	if v52_orbs.size() < 30:
+	if v52_orbs.size() < 26:
 		v52_fail.append("orbs_%d" % v52_orbs.size())
-	if v52_pads.size() < 15:
+	if v52_pads.size() < 13:
 		v52_fail.append("pads_%d" % v52_pads.size())
 	if SHOP_CATALOG.size() < 119 or COSMETIC_KINDS.size() < 61 or PET_KINDS.size() < 20:
 		v52_fail.append("catalog")
@@ -9598,11 +9535,11 @@ func _mp_selftest() -> void:
 	else:
 		failures.append_array(v52_fail)
 	var v53_fail: Array = []
-	if AREA_CENTERS.size() < 15 or v53_anim.size() < 20 or treasure_nodes.size() != 8:
+	if AREA_CENTERS.size() != 13 or v53_anim.size() < 5 or treasure_nodes.size() != 8:
 		v53_fail.append("v53_zones_%d_%d_%d" % [AREA_CENTERS.size(), v53_anim.size(), treasure_nodes.size()])
 	if SHOP_CATALOG.size() < 135 or COSMETIC_KINDS.size() < 67 or PET_KINDS.size() < 24:
 		v53_fail.append("v53_catalog_%d_%d_%d" % [SHOP_CATALOG.size(), COSMETIC_KINDS.size(), PET_KINDS.size()])
-	for mk53 in ["map:space", "map:mushroom", "gamemode:lava_floor", "gamemode:treasure_hunt"]:
+	for mk53 in ["map:space", "gamemode:lava_floor", "gamemode:treasure_hunt"]:
 		if not all50.has(mk53):
 			v53_fail.append("menu_missing_%s" % mk53)
 	for kind53 in ["space_helmet", "mushroom_cap", "rocket_wings", "star_cape"]:
@@ -9610,7 +9547,7 @@ func _mp_selftest() -> void:
 		if probe53.get_child_count() == 0:
 			v53_fail.append("cosmetic_" + kind53)
 		probe53.queue_free()
-	for zone53 in ["space", "mushroom"]:
+	for zone53 in ["space"]:
 		_teleport_to_map(zone53)
 		await get_tree().physics_frame
 		if current_map != zone53:
@@ -9634,15 +9571,15 @@ func _mp_selftest() -> void:
 	if lava_root != null and lava_root.visible:
 		v53_fail.append("lava_not_hidden")
 	if v53_fail.is_empty():
-		print("[V53] PASS zones=15 space+mushroom anim=%d props=%d shop=%d cosmetics=%d pets=%d lava+treasure=ok total_items=%d" % [v53_anim.size(), v53_props, SHOP_CATALOG.size(), COSMETIC_KINDS.size(), PET_KINDS.size(), all50.size()])
+		print("[V53] PASS zones=13 space anim=%d props=%d shop=%d cosmetics=%d pets=%d lava+treasure=ok total_items=%d" % [v53_anim.size(), v53_props, SHOP_CATALOG.size(), COSMETIC_KINDS.size(), PET_KINDS.size(), all50.size()])
 	else:
 		failures.append_array(v53_fail)
 	var v54_fail: Array = []
-	if AREA_CENTERS.size() < 17 or v54_anim.size() < 20 or balloon_nodes.size() != 15 or race_star_nodes.size() != 10:
+	if AREA_CENTERS.size() != 13 or v54_anim.size() < 0 or balloon_nodes.size() != 15 or race_star_nodes.size() != 10:
 		v54_fail.append("v54_zones_%d_%d_%d_%d" % [AREA_CENTERS.size(), v54_anim.size(), balloon_nodes.size(), race_star_nodes.size()])
 	if SHOP_CATALOG.size() < 151 or COSMETIC_KINDS.size() < 73 or PET_KINDS.size() < 28:
 		v54_fail.append("v54_catalog_%d_%d_%d" % [SHOP_CATALOG.size(), COSMETIC_KINDS.size(), PET_KINDS.size()])
-	for mk54 in ["map:rainbow", "map:bamboo", "gamemode:balloon_pop", "gamemode:star_race"]:
+	for mk54 in ["gamemode:balloon_pop", "gamemode:star_race"]:
 		if not all50.has(mk54):
 			v54_fail.append("menu_missing_%s" % mk54)
 	for kind54 in ["rainbow_crown", "bamboo_hat", "waterfall_cape", "koi_wings"]:
@@ -9656,7 +9593,7 @@ func _mp_selftest() -> void:
 		if _build_pet_visual(proot, pet54).is_empty():
 			v54_fail.append("pet_" + pet54)
 		proot.queue_free()
-	for zone54 in ["rainbow", "bamboo"]:
+	for zone54 in ["pirate", "carnival"]:
 		_teleport_to_map(zone54)
 		await get_tree().physics_frame
 		if current_map != zone54:
@@ -9686,11 +9623,11 @@ func _mp_selftest() -> void:
 		for item54 in page54["items"]:
 			all54[String(item54[0])] = true
 	if v54_fail.is_empty():
-		print("[V54] PASS zones=17 rainbow+bamboo anim=%d props=%d shop=%d cosmetics=%d pets=%d balloon+race=ok total_items=%d" % [v54_anim.size(), v54_props, SHOP_CATALOG.size(), COSMETIC_KINDS.size(), PET_KINDS.size(), all54.size()])
+		print("[V54] PASS zones=13 balloon+race anim=%d props=%d shop=%d cosmetics=%d pets=%d balloon+race=ok total_items=%d" % [v54_anim.size(), v54_props, SHOP_CATALOG.size(), COSMETIC_KINDS.size(), PET_KINDS.size(), all54.size()])
 	else:
 		failures.append_array(v54_fail)
 	var v55_fail: Array = []
-	if AREA_CENTERS.size() != 19 or v55_anim.size() < 20 or egg_nodes.size() != 12 or ring_nodes.size() != 12:
+	if AREA_CENTERS.size() != 13 or v55_anim.size() < 20 or egg_nodes.size() != 12 or ring_nodes.size() != 12:
 		v55_fail.append("v55_zones_%d_%d_%d_%d" % [AREA_CENTERS.size(), v55_anim.size(), egg_nodes.size(), ring_nodes.size()])
 	if SHOP_CATALOG.size() < 167 or COSMETIC_KINDS.size() < 79 or PET_KINDS.size() < 32:
 		v55_fail.append("v55_catalog_%d_%d_%d" % [SHOP_CATALOG.size(), COSMETIC_KINDS.size(), PET_KINDS.size()])
@@ -9738,7 +9675,7 @@ func _mp_selftest() -> void:
 	if not egg_nodes.is_empty() and (egg_nodes[0]["node"] as Node3D).visible:
 		v55_fail.append("egg_not_hidden")
 	if v55_fail.is_empty():
-		print("[V55] PASS zones=19 dino+robot anim=%d props=%d shop=%d cosmetics=%d pets=%d egg+ring=ok total_items=%d" % [v55_anim.size(), v55_props, SHOP_CATALOG.size(), COSMETIC_KINDS.size(), PET_KINDS.size(), all55.size()])
+		print("[V55] PASS zones=13 dino+robot anim=%d props=%d shop=%d cosmetics=%d pets=%d egg+ring=ok total_items=%d" % [v55_anim.size(), v55_props, SHOP_CATALOG.size(), COSMETIC_KINDS.size(), PET_KINDS.size(), all55.size()])
 	else:
 		failures.append_array(v55_fail)
 	var v56_fail: Array = []
@@ -9893,6 +9830,48 @@ func _mp_selftest() -> void:
 		print("[V59] PASS perf2 medium_drawn=%d (v58 4312) low_drawn=%d (v58 3170) shadow_casters=%d (v58 1002) contact_checks=%d/%d auto=ok total_items=%d" % [int(med59["drawn"]), int(low59["drawn"]), int(med59["shadow_casters"]), contact_checks_last, platforms.size(), all59.size()])
 	else:
 		failures.append_array(v59_fail)
+	# 6.0 QUALITY FOCUS: exactly 13 zones, removed 6 absent everywhere.
+	var v60_fail: Array[String] = []
+	var kept60 := ["forest","city","cave","beach","snow","volcano","dome","carnival","sky","pirate","space","dino","robot"]
+	if AREA_CENTERS.size() != 13 or AREA_SPAWNS.size() != 13 or AREA_NAMES.size() != 13:
+		v60_fail.append("v60_zone_counts")
+	for zk60 in kept60:
+		if not AREA_CENTERS.has(zk60) or not all59.has("map:" + zk60):
+			v60_fail.append("v60_kept_missing_" + zk60)
+	for rk60 in ["winter","desert","candy","mushroom","rainbow","bamboo"]:
+		if AREA_CENTERS.has(rk60) or AREA_SPAWNS.has(rk60) or AREA_NAMES.has(rk60) or all59.has("map:" + rk60):
+			v60_fail.append("v60_removed_present_" + rk60)
+	if bots.size() != 26:
+		v60_fail.append("v60_bots_%d" % bots.size())
+	var active60 := 0
+	for b60 in bots:
+		if b60["active"]:
+			active60 += 1
+		if not AREA_CENTERS.has(String(b60.get("area",""))):
+			v60_fail.append("v60_bot_area")
+	if active60 != 13:
+		v60_fail.append("v60_active_bots_%d" % active60)
+	if ziplines.size() != 12:
+		v60_fail.append("v60_ziplines_%d" % ziplines.size())
+	for q60 in QUEST_DEFS:
+		if String(q60["stat"]) == "maps" and int(q60["goal"]) > 13:
+			v60_fail.append("v60_quest_maps_goal")
+	for tn60 in treasure_nodes:
+		if not AREA_CENTERS.has(String(tn60["zone"])):
+			v60_fail.append("v60_treasure_zone")
+	for gn60 in race_star_nodes:
+		if not AREA_CENTERS.has(String(gn60["zone"])):
+			v60_fail.append("v60_star_zone")
+	for en60 in egg_nodes:
+		if not AREA_CENTERS.has(String(en60["zone"])):
+			v60_fail.append("v60_egg_zone")
+	for rn60 in ring_nodes:
+		if not AREA_CENTERS.has(String(rn60["zone"])):
+			v60_fail.append("v60_ring_zone")
+	if v60_fail.is_empty():
+		print("[V60] PASS zones=13 removed=6 bots=26 active=13 ziplines=%d total_items=%d" % [ziplines.size(), all59.size()])
+	else:
+		failures.append_array(v60_fail)
 	if failures.is_empty():
 		print("[MPTEST] SELFTEST PASS host/avatar/transform/sound/tag/modgun/bangun/cleanup/roomcode")
 		get_tree().quit(0)
@@ -10423,7 +10402,7 @@ const BOT_NAMES: Array[String] = ["Bongo", "Koko", "Ziggy", "Momo", "Pip", "Tang
 const QUEST_DEFS: Array = [
 	{"id": "tag10", "label": "Tag 10 bots", "stat": "tags", "goal": 10, "reward": "wizard"},
 	{"id": "banana50", "label": "Collect 50 bananas", "stat": "bananas", "goal": 50, "reward": "chef"},
-	{"id": "maps6", "label": "Visit all 19 maps", "stat": "maps", "goal": 19, "reward": "pirate"},
+	{"id": "maps6", "label": "Visit all 13 maps", "stat": "maps", "goal": 13, "reward": "pirate"},
 	{"id": "infect5", "label": "Infect 5 bots", "stat": "infect", "goal": 5, "reward": "horns"},
 	{"id": "ghost3", "label": "Catch ghost 3 times", "stat": "ghost", "goal": 3, "reward": "halo"},
 	{"id": "king60", "label": "King of Stump 60s in a game", "stat": "king", "goal": 60, "reward": "lava_crown"},
@@ -10473,19 +10452,19 @@ const QUEST_DEFS: Array = [
 	{"id": "lava150", "label": "Survive Lava Floor 150s", "stat": "lava", "goal": 150, "reward": "space_helmet"},
 	{"id": "treasure8", "label": "Find 8 hunt treasures", "stat": "treasure", "goal": 8, "reward": "star_cape"},
 	{"id": "treasure24", "label": "Find 24 hunt treasures", "stat": "treasure", "goal": 24, "reward": "firefly_crown"},
-	{"id": "maps15b", "label": "Visit 15 maps (MAX)", "stat": "maps", "goal": 15, "reward": "alien_antenna"},
+	{"id": "maps15b", "label": "Visit 10 maps", "stat": "maps", "goal": 10, "reward": "alien_antenna"},
 	{"id": "tag150", "label": "Tag 150 bots", "stat": "tags", "goal": 150, "reward": "mushroom_cap"},
 	{"id": "balloons25", "label": "Pop 25 balloons", "stat": "balloons", "goal": 25, "reward": "bamboo_hat"},
 	{"id": "balloons75", "label": "Pop 75 balloons", "stat": "balloons", "goal": 75, "reward": "rainbow_crown"},
 	{"id": "racestars10", "label": "Hit 10 Star Race gates", "stat": "race_stars", "goal": 10, "reward": "lotus_crown"},
 	{"id": "racestars30", "label": "Hit 30 Star Race gates", "stat": "race_stars", "goal": 30, "reward": "waterfall_cape"},
-	{"id": "maps17", "label": "Visit 17 maps (MAX)", "stat": "maps", "goal": 17, "reward": "temple_mask"},
+	{"id": "maps17", "label": "Visit 12 maps", "stat": "maps", "goal": 12, "reward": "temple_mask"},
 	{"id": "tag200", "label": "Tag 200 bots", "stat": "tags", "goal": 200, "reward": "koi_wings"},
 	{"id": "eggs12", "label": "Find 12 dino eggs", "stat": "eggs", "goal": 12, "reward": "dino_spikes"},
 	{"id": "eggs36", "label": "Find 36 dino eggs", "stat": "eggs", "goal": 36, "reward": "dino_wings"},
 	{"id": "rings12", "label": "Fly 12 Ring Rush rings", "stat": "rings", "goal": 12, "reward": "gear_crown"},
 	{"id": "rings36", "label": "Fly 36 Ring Rush rings", "stat": "rings", "goal": 36, "reward": "jet_wings"},
-	{"id": "maps19", "label": "Visit 19 maps (MAX)", "stat": "maps", "goal": 19, "reward": "robot_helmet"},
+	{"id": "maps19", "label": "Visit 13 maps (MAX)", "stat": "maps", "goal": 13, "reward": "robot_helmet"},
 	{"id": "tag250", "label": "Tag 250 bots", "stat": "tags", "goal": 250, "reward": "explorer_hat"},
 ]
 var quest_stats: Dictionary = {}
@@ -10592,7 +10571,7 @@ func _quest_visit(map_key: String) -> void:
 			quest_unlocked.append(String(q["reward"]))
 			_earn_coins(50)
 			_mp_show_message("Quest done! +50 ARKSIS COINS", 5.0)
-			_mp_show_message("QUEST DONE: Visit all 19 maps! Unlocked Pirate!", 6.0)
+			_mp_show_message("QUEST DONE: Visit all 13 maps! Unlocked Pirate!", 6.0)
 	_save_quests()
 
 
@@ -10625,11 +10604,11 @@ func _show_quest(qid: String) -> void:
 func _show_whats_new(part: String) -> void:
 	match part:
 		"1":
-			_mp_show_message("5.9 PERFORMANCE 2: tighter culling, Auto mode in SETTINGS.", 7.0)
+			_mp_show_message("6.0 QUALITY FOCUS: 13 best maps, 6 weak maps removed.", 7.0)
 		"2":
-			_mp_show_message("5.9: turn FPS Counter ON, tell me number if still slow.", 7.0)
+			_mp_show_message("6.0: cleaner spawn, readable signpost, fewer bots = smoother.", 7.0)
 		_:
-			_mp_show_message("5.9: arms + hand tracking kept. Try Performance Auto/Low.", 7.0)
+			_mp_show_message("6.0: arms + hand tracking + Performance Auto kept.", 7.0)
 
 
 # ---------------------------------------------------------- gamemodes
@@ -12216,180 +12195,6 @@ func _update_boss(delta: float) -> void:
 func _update_v48(delta: float) -> void:
 	_update_paint(delta)
 	_update_boss(delta)
-	# Winter gifts: touch = Coins, respawn after a while.
-	var body := _player_body_pos() + Vector3(0, 0.9, 0)
-	for g in winter_gifts:
-		var node := g["node"] as Node3D
-		if g["taken"]:
-			g["timer"] = float(g["timer"]) - delta
-			if float(g["timer"]) <= 0.0:
-				g["taken"] = false
-				node.visible = true
-			continue
-		node.rotation.y += delta * 1.6
-		node.position.y = float(g["base_y"]) + sin(elapsed * 2.4 + float(g["phase"])) * 0.14
-		if not game_over and (node.position.distance_to(body) < 1.15
-				or node.position.distance_to(left_hand.global_position) < 0.85
-				or node.position.distance_to(right_hand.global_position) < 0.85):
-			g["taken"] = true
-			g["timer"] = 45.0
-			node.visible = false
-			_earn_coins(25)
-			_add_score(3)
-			_burst(node.position, 18, [Color(1.0, 0.85, 0.3, 0.95),
-				Color(0.95, 0.4, 0.5, 0.95)], 3.0)
-			_mp_show_message("GIFT! +25 ARKSIS COINS", 4.0)
-			_play_sound("banana_ding", true)
-
-
-func _build_winter() -> void:
-	var c: Vector3 = AREA_CENTERS["winter"] # (-27,0,47) south-west festival
-	_tcyl(self, c + Vector3(0, -0.24, 0), 15.5, 0.5, "snow", 12.0, Color(0.86, 0.92, 1.0))
-	_area_sign(c + Vector3(0, 8.6, -11), "WINTER FESTIVAL", Color(0.75, 0.95, 1.0))
-	# Giant Christmas tree: trunk, 4 green tiers, ornaments, star, gifts.
-	var tree := c + Vector3(-3, 0, 4)
-	_tcyl(self, tree + Vector3(0, 1.4, 0), 0.55, 2.8, "bark", 2.0)
-	hand_trunks.append([tree, 0.6, 9.5])
-	var tiers := [[4.6, 3.4, 3.6], [3.7, 3.0, 5.4], [2.8, 2.7, 7.0], [1.9, 2.4, 8.5]]
-	for tier in tiers:
-		_cone(self, tree + Vector3(0, float(tier[2]), 0), float(tier[0]),
-			float(tier[1]), Color(0.16, 0.48, 0.28), "leaves")
-		platforms.append(AABB(tree + Vector3(-float(tier[0]) * 0.7,
-			float(tier[2]) - float(tier[1]) * 0.5, -float(tier[0]) * 0.7),
-			Vector3(float(tier[0]) * 1.4, 0.3, float(tier[0]) * 1.4)))
-	var bulb_cols := [Color(1.0, 0.35, 0.4), Color(1.0, 0.85, 0.3),
-		Color(0.4, 0.8, 1.0), Color(0.6, 1.0, 0.6), Color(1.0, 0.55, 0.9)]
-	for j in range(42):
-		var t := float(j) / 41.0
-		var a := t * TAU * 5.0
-		var r := lerpf(4.3, 0.7, t)
-		var bulb := _sphere(self, tree + Vector3(cos(a) * r, lerpf(2.4, 9.2, t),
-			sin(a) * r), 0.15, bulb_cols[j % bulb_cols.size()])
-		(bulb.mesh as SphereMesh).material = _umat(bulb_cols[j % bulb_cols.size()])
-		winter_anim.append({"node": bulb, "kind": "bulb",
-			"phase": float(j) * 0.65, "base_y": bulb.position.y})
-	var star := Node3D.new()
-	star.position = tree + Vector3(0, 10.15, 0)
-	add_child(star)
-	var star_core := _sphere(star, Vector3.ZERO, 0.34, Color(1.0, 0.88, 0.3),
-		Vector3(1.0, 1.35, 0.45))
-	(star_core.mesh as SphereMesh).material = _umat(Color(1.0, 0.88, 0.3))
-	for j in range(4):
-		var spike := _box(star, Vector3.ZERO, Vector3(1.15, 0.16, 0.16),
-			Color(1.0, 0.88, 0.3))
-		spike.rotation_degrees.z = float(j) * 45.0
-		(spike.mesh as BoxMesh).material = _umat(Color(1.0, 0.88, 0.3))
-	winter_anim.append({"node": star, "kind": "star", "phase": 0.0, "base_y": 10.15})
-	var star_light := OmniLight3D.new()
-	star_light.position = tree + Vector3(0, 7.5, 0)
-	star_light.light_color = Color(1.0, 0.85, 0.55)
-	star_light.light_energy = 1.5
-	star_light.omni_range = 17.0
-	add_child(star_light)
-	_area_sign(tree + Vector3(0, 11.3, 0), "BIG TREE", Color(1.0, 0.9, 0.45), 64)
-	# Collectible gifts around the tree + festival.
-	var gift_cols := [Color(0.9, 0.3, 0.4), Color(0.3, 0.65, 0.95),
-		Color(0.35, 0.8, 0.45), Color(0.95, 0.75, 0.25), Color(0.75, 0.45, 0.95)]
-	for j in range(10):
-		var a2 := TAU * float(j) / 10.0
-		var gp := tree + Vector3(cos(a2) * rng.randf_range(5.2, 6.4), 0,
-			sin(a2) * rng.randf_range(5.2, 6.4)) if j < 7 else \
-			c + Vector3(rng.randf_range(-11.0, 11.0), 0, rng.randf_range(-9.0, 9.0))
-		var gift := Node3D.new()
-		gift.position = gp + Vector3(0, 0.55, 0)
-		add_child(gift)
-		var gcol: Color = gift_cols[j % gift_cols.size()]
-		_box(gift, Vector3.ZERO, Vector3(0.72, 0.72, 0.72), gcol)
-		_box(gift, Vector3(0, 0.42, 0), Vector3(0.84, 0.16, 0.84), gcol.lightened(0.2))
-		_box(gift, Vector3.ZERO, Vector3(0.16, 0.78, 0.78), Color(1.0, 0.88, 0.35))
-		_box(gift, Vector3.ZERO, Vector3(0.78, 0.78, 0.16), Color(1.0, 0.88, 0.35))
-		_sphere(gift, Vector3(0, 0.58, 0), 0.16, Color(1.0, 0.88, 0.35),
-			Vector3(1.5, 0.6, 0.8))
-		winter_gifts.append({"node": gift, "taken": false, "timer": 0.0,
-			"base_y": 0.55, "phase": rng.randf() * TAU})
-	_area_sign(tree + Vector3(0, 2.0, -6.2), "GIFTS = COINS!", Color(1.0, 0.85, 0.45), 56)
-	# Ice slide tower (climb decks + long icy chute) + frozen rink.
-	var tower := c + Vector3(8.5, 0, 6)
-	_tcyl(self, tower + Vector3(0, 3.2, 0), 2.2, 6.4, "snow", 3.0, Color(0.88, 0.94, 1.0))
-	hand_trunks.append([tower, 2.3, 6.4])
-	_tcyl(self, tower + Vector3(0, 6.55, 0), 2.9, 0.3, "wood", 2.0)
-	platforms.append(AABB(tower + Vector3(-2.9, 6.35, -2.9), Vector3(5.8, 0.35, 5.8)))
-	for i in range(7):
-		var a3 := float(i) * 0.95
-		_deck(tower + Vector3(cos(a3) * 2.9, 0.85 + float(i) * 0.88, sin(a3) * 2.9),
-			Vector3(1.2, 0.18, 1.2), Color(0.6, 0.45, 0.3))
-	_cone(self, tower + Vector3(0, 8.1, 0), 3.1, 2.6, Color(0.75, 0.3, 0.4), "fabric")
-	_add_slide(tower + Vector3(0, 6.7, 0), c + Vector3(-1, 0.3, -7),
-		Color(0.78, 0.93, 1.0), 1.9)
-	_area_sign(tower + Vector3(0, 9.9, 0), "ICE SLIDE!", Color(0.75, 0.95, 1.0), 64)
-	var rink := _tcyl(self, c + Vector3(7, 0.05, -6), 4.6, 0.1, "water", 2.0,
-		Color(0.85, 0.95, 1.0))
-	water_mats.append((rink.mesh as CylinderMesh).material as StandardMaterial3D)
-	_area_sign(c + Vector3(7, 1.5, -6), "ICE RINK", Color(0.8, 0.95, 1.0), 56)
-	# Festival stalls, snowmen family, candy canes, string lights.
-	for spec in [[Vector3(-11, 0, -5), "HOT COCOA"], [Vector3(12, 0, -1), "WINTER SHOP"],
-			[Vector3(-12, 0, 8), "SNOWBALLS"]]:
-		var sp: Vector3 = c + spec[0]
-		_tbox(self, sp + Vector3(0, 1.1, 0), Vector3(3.6, 2.2, 2.2), "wood", 1.5,
-			Color(0.72, 0.55, 0.45))
-		platforms.append(AABB(sp + Vector3(-1.8, 0, -1.1), Vector3(3.6, 2.3, 2.2)))
-		var roof := _cone(self, sp + Vector3(0, 3.0, 0), 2.7, 1.5,
-			Color(0.95, 0.97, 1.0), "snow")
-		roof.scale = Vector3(1.15, 1.0, 0.8)
-		for j in range(4):
-			_sphere(self, sp + Vector3(-1.3 + float(j) * 0.85, 1.7, -1.25), 0.24,
-				bulb_cols[j % bulb_cols.size()])
-		_area_sign(sp + Vector3(0, 4.2, -1.2), String(spec[1]),
-			Color(0.85, 0.95, 1.0), 52)
-	for j in range(5):
-		var sm := Node3D.new()
-		sm.position = c + Vector3(-9.0 + float(j) * 4.6, 0, -10.5 + float(j % 2) * 2.0)
-		add_child(sm)
-		_sphere(sm, Vector3(0, 0.55, 0), 0.62, Color(0.97, 0.98, 1.0))
-		_sphere(sm, Vector3(0, 1.45, 0), 0.42, Color(0.97, 0.98, 1.0))
-		_cone(sm, Vector3(0, 1.45, -0.5), 0.09, 0.5,
-			Color(0.98, 0.55, 0.15)).rotation_degrees.x = -90.0
-		_cylinder(sm, Vector3(0, 1.92, 0), 0.3, 0.14,
-			[Color(0.15, 0.15, 0.2), Color(0.85, 0.25, 0.35),
-			Color(0.25, 0.55, 0.9)][j % 3])
-		for sx in [-1.0, 1.0]:
-			var arm := _cylinder(sm, Vector3(sx * 0.75, 1.15, 0), 0.045, 1.15,
-				Color(0.4, 0.28, 0.17))
-			arm.rotation_degrees.z = sx * 62.0
-		winter_anim.append({"node": sm, "kind": "snowman",
-			"phase": float(j) * 1.3, "base_y": 0.0})
-	for j in range(8):
-		var a4 := TAU * float(j) / 8.0
-		var cp := c + Vector3(cos(a4) * 12.8, 0, sin(a4) * 12.8)
-		for k in range(5):
-			_cylinder(self, cp + Vector3(0, 0.3 + float(k) * 0.42, 0), 0.13, 0.42,
-				Color(0.92, 0.3, 0.38) if k % 2 == 0 else Color(0.97, 0.97, 0.97))
-		_sphere(self, cp + Vector3(0.28, 2.35, 0), 0.15, Color(0.92, 0.3, 0.38))
-		hand_trunks.append([cp, 0.16, 2.4])
-	for row in range(2):
-		var zrow := -8.0 + float(row) * 13.0
-		for sx in [-1.0, 1.0]:
-			_cylinder(self, c + Vector3(sx * 12.5, 2.6, zrow), 0.09, 5.2,
-				Color(0.45, 0.35, 0.28))
-		for j in range(13):
-			var t := float(j) / 12.0
-			var bulb2 := _sphere(self, c + Vector3(lerpf(-12.5, 12.5, t),
-				5.1 - sin(t * PI) * 0.9, zrow), 0.11, bulb_cols[j % bulb_cols.size()])
-			(bulb2.mesh as SphereMesh).material = _umat(bulb_cols[j % bulb_cols.size()])
-			winter_anim.append({"node": bulb2, "kind": "bulb",
-				"phase": float(j) * 0.7 + float(row), "base_y": bulb2.position.y})
-	for off in [Vector3(-8, 4.5, -2), Vector3(8, 4.5, 4)]:
-		var omni := OmniLight3D.new()
-		omni.position = c + off
-		omni.light_color = Color(0.75, 0.88, 1.0)
-		omni.light_energy = 1.2
-		omni.omni_range = 15.0
-		add_child(omni)
-	_add_banana_at(tree + Vector3(0, 6.4, 3.4))
-	_add_banana_at(tower + Vector3(0, 7.6, 0))
-	_add_banana_at(c + Vector3(7, 1.6, -6))
-	_area_sign(c + Vector3(12, 2.2, -13), "PATH TO FOREST HUB",
-		Color(0.98, 0.94, 0.85), 40)
 
 
 func _v48_shots() -> void:
@@ -12420,17 +12225,6 @@ func _v48_shots() -> void:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/tags48_paintbrawl_shot.png")
 	print("[SHOT] v48_paintbrawl /tmp/tags48_paintbrawl_shot.png blue=", paint_blue, " red=", paint_red)
-	# Winter Festival from spawn looking at tree/slide.
-	_set_gamemode("free_roam")
-	_teleport_to_map("winter")
-	rig.position = Vector3(-12, 0, 34)
-	desktop_yaw = 2.29
-	desktop_pitch = 0.12
-	camera.position = Vector3(0, 1.7, 0)
-	for i in range(30):
-		await get_tree().process_frame
-	get_viewport().get_texture().get_image().save_png("/tmp/tags48_winter_shot.png")
-	print("[SHOT] v48_winter /tmp/tags48_winter_shot.png gifts=", winter_gifts.size())
 	# Ghost Boss in hub.
 	_set_gamemode("ghost_boss")
 	rig.position = Vector3(7, 0, 3)
@@ -12552,157 +12346,6 @@ func _build_pirate() -> void:
 	_area_sign(c + Vector3(-13, 2.2, 0), "PATH TO FOREST HUB", Color(0.98, 0.94, 0.85), 40)
 
 
-func _build_desert() -> void:
-	var c: Vector3 = AREA_CENTERS["desert"] # (-70,0,4) west canyon
-	_tcyl(self, c + Vector3(0, -0.24, 0), 15.5, 0.5, "dirt", 12.0, Color(0.96, 0.8, 0.55))
-	_area_sign(c + Vector3(6, 7.6, -10), "DESERT CANYON", Color(1.0, 0.78, 0.45))
-	# Canyon rock walls + arch (climbable decks on top).
-	for j in range(9):
-		var a := lerpf(2.35, 4.15, float(j) / 8.0)
-		var wp := c + Vector3(cos(a) * 14.5, 0, sin(a) * 14.5)
-		var h := rng.randf_range(5.0, 8.5)
-		var wall := _tbox(self, wp + Vector3(0, h * 0.5, 0), Vector3(5.2, h, 3.2), "rock", 2.4, Color(0.92, 0.68, 0.5))
-		wall.rotation.y = -a
-		platforms.append(AABB(wp - Vector3(2.4, 0, 2.4), Vector3(4.8, h + 0.2, 4.8)))
-		hand_trunks.append([wp, 2.2, h])
-	for sx in [-1.0, 1.0]:
-		_tbox(self, c + Vector3(sx * 3.4, 2.6, -11), Vector3(1.7, 5.2, 2.2), "rock", 1.8, Color(0.9, 0.66, 0.48))
-		hand_trunks.append([c + Vector3(sx * 3.4, 0, -11), 1.0, 5.2])
-	_tbox(self, c + Vector3(0, 5.6, -11), Vector3(8.6, 1.2, 2.4), "rock", 2.0, Color(0.94, 0.7, 0.5))
-	platforms.append(AABB(c + Vector3(-4.3, 6.1, -12.2), Vector3(8.6, 0.3, 2.4)))
-	_area_sign(c + Vector3(0, 7.5, -11), "CANYON ARCH", Color(1.0, 0.85, 0.55), 56)
-	# Pyramid with spiral climb steps + golden top.
-	var pyr := c + Vector3(-5, 0, 5)
-	for tier in range(5):
-		var sz := 11.0 - float(tier) * 1.9
-		_tbox(self, pyr + Vector3(0, 0.55 + float(tier) * 1.1, 0), Vector3(sz, 1.1, sz), "dirt", 3.0, Color(0.94, 0.78, 0.55))
-		platforms.append(AABB(pyr + Vector3(-sz * 0.5, 1.05 + float(tier) * 1.1, -sz * 0.5), Vector3(sz, 0.25, sz)))
-	_cone(self, pyr + Vector3(0, 6.6, 0), 1.15, 1.8, Color(1.0, 0.85, 0.3), "crystal")
-	_area_sign(pyr + Vector3(0, 8.4, 0), "PYRAMID", Color(1.0, 0.88, 0.5), 60)
-	_add_slide(pyr + Vector3(0, 5.7, 0), c + Vector3(6, 0.3, 11), Color(0.96, 0.8, 0.52), 1.7)
-	# Oasis, palms, cacti, bones, tumbleweeds.
-	var oasis := _tcyl(self, c + Vector3(8, 0.04, 7), 3.6, 0.1, "water", 2.0, Color(0.45, 0.85, 0.95))
-	water_mats.append((oasis.mesh as CylinderMesh).material as StandardMaterial3D)
-	_area_sign(c + Vector3(8, 1.7, 7), "OASIS", Color(0.6, 0.95, 1.0), 56)
-	for pp in [Vector3(5.2, 0, 4.6), Vector3(10.8, 0, 9.4), Vector3(11, 0, 4)]:
-		_v50_palm(c + pp, rng.randf_range(4.2, 5.4))
-	for j in range(9):
-		var cp := c + Vector3(rng.randf_range(-12.0, 12.0), 0, rng.randf_range(-9.0, 12.0))
-		if cp.distance_to(pyr) < 7.0 or cp.distance_to(c + Vector3(8, 0, 7)) < 4.5:
-			continue
-		var ch := rng.randf_range(1.6, 2.8)
-		_cylinder(self, cp + Vector3(0, ch * 0.5, 0), 0.3, ch, Color(0.3, 0.68, 0.38))
-		_sphere(self, cp + Vector3(0, ch + 0.12, 0), 0.16, Color(0.98, 0.55, 0.7))
-		for sx in [-1.0, 1.0]:
-			var arm := _cylinder(self, cp + Vector3(sx * 0.52, ch * 0.62, 0), 0.17, 0.9, Color(0.3, 0.68, 0.38))
-			arm.rotation_degrees.z = sx * 55.0
-		hand_trunks.append([cp, 0.34, ch])
-	for j in range(4):
-		var bp := c + Vector3(-11.0 + float(j) * 6.5, 0.25, 12.5 - float(j % 2) * 3.0)
-		var rib := MeshInstance3D.new()
-		var torus := TorusMesh.new()
-		torus.inner_radius = 1.05
-		torus.outer_radius = 1.22
-		torus.rings = 24
-		torus.ring_segments = 8
-		torus.material = _mat(Color(0.96, 0.93, 0.85))
-		rib.mesh = torus
-		rib.position = bp + Vector3(0, 0.55, 0)
-		add_child(rib)
-		platforms.append(AABB(bp - Vector3(0.5, 0, 0.5), Vector3(1.0, 1.8, 1.0)))
-	for j in range(4):
-		var tw := Node3D.new()
-		tw.position = c + Vector3(-7.0 + float(j) * 4.0, 0.42, -5.0 + float(j) * 3.4)
-		add_child(tw)
-		for k in range(5):
-			var twig := _sphere(tw, Vector3.ZERO, 0.42, Color(0.78, 0.64, 0.42), Vector3(1.0, 0.55, 0.35))
-			twig.rotation_degrees = Vector3(float(k) * 36.0, float(k) * 57.0, float(k) * 24.0)
-		v50_anim.append({"node": tw, "kind": "tumble", "phase": float(j) * 1.7, "base_y": 0.42, "base_x": tw.position.x})
-	_v50_treasure(pyr + Vector3(0, 6.35, 0), "desert")
-	_v50_treasure(c + Vector3(0, 6.95, -11), "desert")
-	_v50_treasure(c + Vector3(12, 0.75, -8), "desert")
-	_add_banana_at(pyr + Vector3(0, 7.8, 0))
-	_add_banana_at(c + Vector3(8, 1.5, 7))
-	_add_banana_at(c + Vector3(0, 7.6, -11))
-	_area_sign(c + Vector3(13, 2.2, 0), "PATH TO FOREST HUB", Color(0.98, 0.94, 0.85), 40)
-
-
-func _build_candy() -> void:
-	var c: Vector3 = AREA_CENTERS["candy"] # (-36,0,-64) north-west
-	_tcyl(self, c + Vector3(0, -0.24, 0), 15.5, 0.5, "fabric", 12.0, Color(0.90, 0.60, 0.76))
-	_area_sign(c + Vector3(0, 8.8, 11), "CANDY KINGDOM", Color(1.0, 0.65, 0.9))
-	# Gingerbread house: walls, icing roof, candy windows/door.
-	var house := c + Vector3(-5, 0, -4)
-	_tbox(self, house + Vector3(0, 2.1, 0), Vector3(7.2, 4.2, 6.2), "wood", 2.2, Color(0.78, 0.55, 0.38))
-	platforms.append(AABB(house + Vector3(-3.6, 4.15, -3.1), Vector3(7.2, 0.3, 6.2)))
-	var roof := _cone(self, house + Vector3(0, 5.7, 0), 5.4, 3.0, Color(0.98, 0.72, 0.85), "fabric")
-	roof.scale = Vector3(1.12, 1.0, 0.92)
-	platforms.append(AABB(house + Vector3(-2.2, 6.4, -2.2), Vector3(4.4, 0.3, 4.4)))
-	_box(self, house + Vector3(0, 1.35, 3.16), Vector3(1.5, 2.7, 0.14), Color(0.55, 0.32, 0.2))
-	for wx in [-2.2, 2.2]:
-		var win := _box(self, house + Vector3(wx, 2.7, 3.16), Vector3(1.25, 1.25, 0.12), Color(0.65, 0.9, 1.0))
-		(win.mesh as BoxMesh).material = _umat(Color(0.65, 0.9, 1.0))
-	for j in range(14):
-		var a := TAU * float(j) / 14.0
-		_sphere(self, house + Vector3(cos(a) * 4.15, 4.45, sin(a) * 3.55), 0.24,
-			[Color(1.0, 0.4, 0.55), Color(0.45, 0.85, 1.0), Color(1.0, 0.88, 0.35), Color(0.55, 0.95, 0.6)][j % 4])
-	_area_sign(house + Vector3(0, 8.0, 0), "GINGERBREAD HOUSE", Color(1.0, 0.8, 0.6), 56)
-	# Cupcake tower + slide.
-	var tower := c + Vector3(7.5, 0, -5)
-	_tcyl(self, tower + Vector3(0, 2.6, 0), 2.3, 5.2, "fabric", 2.0, Color(0.85, 0.62, 0.45))
-	hand_trunks.append([tower, 2.4, 5.2])
-	_sphere(self, tower + Vector3(0, 5.9, 0), 2.75, Color(0.98, 0.72, 0.88), Vector3(1.0, 0.62, 1.0))
-	platforms.append(AABB(tower + Vector3(-2.4, 6.9, -2.4), Vector3(4.8, 0.3, 4.8)))
-	_sphere(self, tower + Vector3(0, 7.85, 0), 0.62, Color(0.92, 0.22, 0.32))
-	_cylinder(self, tower + Vector3(0.18, 8.55, 0), 0.05, 0.85, Color(0.35, 0.55, 0.25)).rotation_degrees.z = -24.0
-	_area_sign(tower + Vector3(0, 9.7, 0), "CUPCAKE TOWER", Color(1.0, 0.7, 0.9), 60)
-	_add_slide(tower + Vector3(0, 7.1, 0), c + Vector3(1, 0.3, 8), Color(0.98, 0.65, 0.85), 1.8)
-	# Lollipop trees (spinning discs), gumdrops, candy canes.
-	var candy_cols := [Color(1.0, 0.4, 0.6), Color(0.45, 0.85, 1.0), Color(0.65, 0.95, 0.55), Color(1.0, 0.82, 0.35), Color(0.8, 0.6, 1.0)]
-	for j in range(8):
-		var lp := c + Vector3(-12.0 + float(j % 4) * 7.5, 0, 7.5 - float(j / 4) * 15.0)
-		if lp.distance_to(house) < 6.0 or lp.distance_to(tower) < 5.0:
-			lp.x += 3.0
-		var lh := rng.randf_range(3.4, 4.8)
-		_cylinder(self, lp + Vector3(0, lh * 0.5, 0), 0.13, lh, Color(0.97, 0.96, 0.94))
-		hand_trunks.append([lp, 0.16, lh])
-		var disc := Node3D.new()
-		disc.position = lp + Vector3(0, lh + 0.9, 0)
-		add_child(disc)
-		_cylinder(disc, Vector3.ZERO, 1.05, 0.24, candy_cols[j % candy_cols.size()]).rotation_degrees.x = 90.0
-		_cylinder(disc, Vector3(0, 0, -0.16), 0.68, 0.1, Color(0.98, 0.96, 0.94)).rotation_degrees.x = 90.0
-		_cylinder(disc, Vector3(0, 0, -0.24), 0.34, 0.1, candy_cols[(j + 2) % candy_cols.size()]).rotation_degrees.x = 90.0
-		v50_anim.append({"node": disc, "kind": "spin", "phase": float(j) * 0.9, "base_y": disc.position.y, "base_x": disc.position.x})
-	for j in range(10):
-		var gp := c + Vector3(rng.randf_range(-12.5, 12.5), 0, rng.randf_range(-11.0, 11.0))
-		var gr := rng.randf_range(0.75, 1.35)
-		_cone(self, gp + Vector3(0, gr * 0.72, 0), gr, gr * 1.45, candy_cols[j % candy_cols.size()], "crystal")
-		platforms.append(AABB(gp - Vector3(gr * 0.7, 0, gr * 0.7), Vector3(gr * 1.4, gr * 1.45, gr * 1.4)))
-	for j in range(6):
-		var cp := c + Vector3(-10.0 + float(j) * 4.0, 0, 12.5)
-		for k in range(6):
-			_cylinder(self, cp + Vector3(0, 0.3 + float(k) * 0.44, 0), 0.15, 0.44,
-				Color(0.94, 0.3, 0.42) if k % 2 == 0 else Color(0.98, 0.97, 0.95))
-		_sphere(self, cp + Vector3(0.34, 2.95, 0), 0.17, Color(0.94, 0.3, 0.42))
-		hand_trunks.append([cp, 0.18, 3.0])
-	# Chocolate river + wafer bridge.
-	var choc := _tbox(self, c + Vector3(0, 0.05, 3.5), Vector3(27.0, 0.1, 3.4), "water", 8.0, Color(0.48, 0.3, 0.2))
-	choc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_bridge(c + Vector3(0, 0.55, 0.8), c + Vector3(0, 0.55, 6.2))
-	_area_sign(c + Vector3(4.5, 1.6, 3.5), "CHOCOLATE RIVER", Color(0.85, 0.62, 0.45), 52)
-	for j in range(6):
-		var marsh := _sphere(self, c + Vector3(-11.0 + float(j) * 4.4, 0.75, 10.5 - float(j % 2) * 2.2), 0.72, Color(0.98, 0.9, 0.95), Vector3(1.0, 0.82, 1.0))
-		v50_anim.append({"node": marsh, "kind": "bob", "phase": float(j) * 1.15, "base_y": 0.75, "base_x": marsh.position.x})
-		platforms.append(AABB(marsh.position - Vector3(0.65, 0.7, 0.65), Vector3(1.3, 1.35, 1.3)))
-	_v50_treasure(tower + Vector3(0, 7.85, 1.6), "candy")
-	_v50_treasure(house + Vector3(0, 6.95, 0), "candy")
-	_v50_treasure(c + Vector3(12, 0.75, 10), "candy")
-	_add_banana_at(tower + Vector3(0, 8.8, 0))
-	_add_banana_at(house + Vector3(0, 7.6, 0))
-	_add_banana_at(c + Vector3(0, 1.7, 3.5))
-	_area_sign(c + Vector3(8, 2.2, 13), "PATH TO FOREST HUB", Color(0.98, 0.94, 0.85), 40)
-
-
 func _v50_shots() -> void:
 	if desktop_help != null:
 		desktop_help.visible = false
@@ -12716,8 +12359,8 @@ func _v50_shots() -> void:
 	_set_gamemode("free_roam")
 	var shots := [
 		["pirate", Vector3(53, 0, 15), -1.02, 0.08],
-		["desert", Vector3(-53, 0, 15), 1.02, 0.08],
-		["candy", Vector3(-25, 0, -43), 0.58, 0.08],
+		["space", Vector3(58, 0, -36), -0.28, 0.08],
+		["dino", Vector3(8, 0, 66), 2.85, 0.08],
 	]
 	for spec in shots:
 		_teleport_to_map(String(spec[0]))
@@ -12743,11 +12386,9 @@ const V51_ACCENTS: Dictionary = {
 	"cave": Color(0.75, 0.55, 1.0), "beach": Color(1.0, 0.85, 0.4),
 	"snow": Color(0.8, 0.95, 1.0), "volcano": Color(1.0, 0.5, 0.22),
 	"dome": Color(0.4, 0.95, 0.95), "carnival": Color(1.0, 0.5, 0.75),
-	"sky": Color(0.95, 0.9, 0.6), "winter": Color(0.65, 0.9, 1.0),
-	"pirate": Color(1.0, 0.78, 0.35), "desert": Color(1.0, 0.68, 0.38),
-	"candy": Color(1.0, 0.6, 0.9),
-	"space": Color(0.55, 0.9, 1.0), "mushroom": Color(0.65, 1.0, 0.55),
-	"rainbow": Color(1.0, 0.55, 0.85), "bamboo": Color(0.45, 0.95, 0.55),
+	"sky": Color(0.95, 0.9, 0.6),
+	"pirate": Color(1.0, 0.78, 0.35),
+	"space": Color(0.55, 0.9, 1.0),
 	"dino": Color(0.55, 1.0, 0.45), "robot": Color(0.4, 0.95, 1.0),
 }
 
@@ -12874,7 +12515,7 @@ func _v51_shots() -> void:
 	var shots := [
 		["forest", Vector3(0, 0, 15), 0.0, 0.06],
 		["pirate", Vector3(53, 0, 15), -1.02, 0.08],
-		["candy", Vector3(-25, 0, -43), 0.58, 0.08],
+		["dino", Vector3(8, 0, 66), 2.85, 0.08],
 	]
 	for spec in shots:
 		_teleport_to_map(String(spec[0]))
@@ -13006,7 +12647,7 @@ func _v52_shots() -> void:
 	_apply_cosmetic("crystal_crown")
 	shop_pet = "panda"
 	_build_pet("panda")
-	var shots := [["forest", Vector3(0, 0, 15), 0.0, 0.06], ["pirate", Vector3(53, 0, 15), -1.02, 0.08], ["candy", Vector3(-25, 0, -43), 0.58, 0.08]]
+	var shots := [["forest", Vector3(0, 0, 15), 0.0, 0.06], ["pirate", Vector3(53, 0, 15), -1.02, 0.08], ["dino", Vector3(14, 0, 68), 3.14, 0.08]]
 	for spec in shots:
 		_teleport_to_map(String(spec[0]))
 		rig.position = spec[1]
@@ -13127,78 +12768,6 @@ func _build_space() -> void:
 	_area_sign(c + Vector3(-13, 2.2, 10), "PATH TO FOREST HUB", Color(0.98, 0.94, 0.85), 40)
 
 
-func _build_mushroom() -> void:
-	var c: Vector3 = AREA_CENTERS["mushroom"] # (-60,0,60) south-west
-	_tcyl(self, c + Vector3(0, -0.24, 0), 15.5, 0.5, "grass", 12.0, Color(0.62, 0.82, 0.58))
-	_area_sign(c + Vector3(7, 8.8, -9), "MUSHROOM GROVE", Color(0.75, 1.0, 0.65))
-	var cap_cols := [Color(0.92, 0.3, 0.35), Color(0.65, 0.45, 0.98), Color(0.35, 0.8, 0.95), Color(0.98, 0.62, 0.3), Color(0.45, 0.92, 0.55)]
-	# Giant mushroom tower: stem climb + cap deck + slide.
-	var tower := c + Vector3(-3, 0, -3)
-	_cylinder(self, tower + Vector3(0, 3.6, 0), 1.7, 7.2, Color(0.96, 0.9, 0.78))
-	hand_trunks.append([tower, 1.8, 7.2])
-	_sphere(self, tower + Vector3(0, 7.8, 0), 4.6, cap_cols[0], Vector3(1.0, 0.5, 1.0))
-	platforms.append(AABB(tower + Vector3(-3.6, 8.9, -3.6), Vector3(7.2, 0.3, 7.2)))
-	for j in range(9):
-		var a := TAU * float(j) / 9.0
-		_sphere(self, tower + Vector3(cos(a) * 3.1, 9.05, sin(a) * 3.1), 0.42, Color.WHITE, Vector3(1.0, 0.45, 1.0))
-	_sphere(self, tower + Vector3(0, 9.35, 0), 0.7, Color.WHITE, Vector3(1.0, 0.5, 1.0))
-	_box(self, tower + Vector3(0, 1.4, 1.72), Vector3(1.4, 2.8, 0.16), Color(0.55, 0.36, 0.22))
-	for wx in [-1.1, 1.1]:
-		var win := _sphere(self, tower + Vector3(wx, 3.4, 1.55), 0.42, Color(1.0, 0.92, 0.55), Vector3(1.0, 1.0, 0.35))
-		(win.mesh as SphereMesh).material = _umat(Color(1.0, 0.92, 0.55))
-	_area_sign(tower + Vector3(0, 11.2, 0), "MUSHROOM TOWER", Color(1.0, 0.75, 0.7), 64)
-	for j in range(7):
-		var a2 := float(j) * 0.95
-		_deck(tower + Vector3(cos(a2) * 2.5, 1.0 + float(j) * 1.18, sin(a2) * 2.5), Vector3(1.4, 0.18, 1.4), Color(0.85, 0.72, 0.52))
-	_add_slide(tower + Vector3(0, 9.1, 0), c + Vector3(8, 0.3, 9), Color(0.92, 0.45, 0.5), 1.7)
-	# Mushroom houses + bounce caps + glowing spores.
-	for spec in [[Vector3(8, 0, -7), 1], [Vector3(10, 0, 4), 2], [Vector3(-11, 0, 7), 3]]:
-		var hp: Vector3 = c + spec[0]
-		_cylinder(self, hp + Vector3(0, 1.5, 0), 1.25, 3.0, Color(0.96, 0.9, 0.78))
-		hand_trunks.append([hp, 1.35, 3.0])
-		_sphere(self, hp + Vector3(0, 3.5, 0), 2.5, cap_cols[int(spec[1]) % cap_cols.size()], Vector3(1.0, 0.55, 1.0))
-		platforms.append(AABB(hp + Vector3(-2.0, 4.35, -2.0), Vector3(4.0, 0.25, 4.0)))
-		for j in range(5):
-			var a3 := TAU * float(j) / 5.0
-			_sphere(self, hp + Vector3(cos(a3) * 1.6, 4.35, sin(a3) * 1.6), 0.3, Color.WHITE, Vector3(1.0, 0.45, 1.0))
-		_box(self, hp + Vector3(0, 1.05, 1.27), Vector3(1.0, 2.1, 0.14), Color(0.55, 0.36, 0.22))
-		v53_props += 3
-	for j in range(12):
-		var mp := c + Vector3(rng.randf_range(-13.0, 13.0), 0, rng.randf_range(-12.0, 12.0))
-		if mp.distance_to(tower) < 6.0:
-			continue
-		var mh := rng.randf_range(1.2, 3.2)
-		_cylinder(self, mp + Vector3(0, mh * 0.5, 0), 0.32, mh, Color(0.96, 0.9, 0.78))
-		hand_trunks.append([mp, 0.36, mh])
-		_sphere(self, mp + Vector3(0, mh + 0.35, 0), rng.randf_range(0.9, 1.5), cap_cols[j % cap_cols.size()], Vector3(1.0, 0.55, 1.0))
-		platforms.append(AABB(mp + Vector3(-0.9, mh + 0.55, -0.9), Vector3(1.8, 0.25, 1.8)))
-		v53_props += 2
-	# Glowing pond + fireflies (bobbing lights).
-	var pond := _tcyl(self, c + Vector3(4, 0.05, 10), 3.8, 0.1, "water", 2.4, Color(0.55, 0.95, 0.85))
-	water_mats.append((pond.mesh as CylinderMesh).material as StandardMaterial3D)
-	_area_sign(c + Vector3(4, 1.6, 10), "GLOW POND", Color(0.65, 1.0, 0.85), 56)
-	for j in range(16):
-		var fly := _sphere(self, c + Vector3(rng.randf_range(-12.0, 12.0), rng.randf_range(1.2, 4.2), rng.randf_range(-11.0, 12.0)), 0.13, Color(0.85, 1.0, 0.5))
-		(fly.mesh as SphereMesh).material = _umat(Color(0.85, 1.0, 0.5))
-		fly.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		v53_anim.append({"node": fly, "kind": "bob", "phase": float(j) * 1.1, "base_y": fly.position.y})
-		v53_props += 1
-	# Fairy ring stones.
-	for j in range(9):
-		var a4 := TAU * float(j) / 9.0
-		var sp := c + Vector3(-9.0 + cos(a4) * 3.4, 0.55, -9.0 + sin(a4) * 3.4)
-		_tsphere(self, sp, 0.65, "rock", 1.4, Color(0.82, 0.85, 0.8), Vector3(1.0, 1.25, 1.0))
-		platforms.append(AABB(sp - Vector3(0.55, 0.55, 0.55), Vector3(1.1, 1.5, 1.1)))
-	_area_sign(c + Vector3(-9, 2.6, -9), "FAIRY RING", Color(0.85, 1.0, 0.75), 52)
-	_v50_treasure(tower + Vector3(0, 9.75, 0), "mushroom")
-	_v50_treasure(c + Vector3(8, 5.15, -7), "mushroom")
-	_v50_treasure(c + Vector3(-9, 1.1, -9), "mushroom")
-	_add_banana_at(tower + Vector3(0, 10.4, 0))
-	_add_banana_at(c + Vector3(4, 1.5, 10))
-	_add_banana_at(c + Vector3(10, 5.2, 4))
-	_area_sign(c + Vector3(13, 2.2, -10), "PATH TO FOREST HUB", Color(0.98, 0.94, 0.85), 40)
-
-
 func _build_v53_modes() -> void:
 	# Lava Floor: valley-wide lava plane, hidden until mode starts.
 	lava_root = Node3D.new()
@@ -13214,7 +12783,7 @@ func _build_v53_modes() -> void:
 		(blob.mesh as SphereMesh).material = _umat(Color(1.0, 0.72, 0.2))
 		blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Treasure Hunt: 8 glowing chests hidden across zones.
-	for zone in ["forest", "city", "cave", "beach", "snow", "pirate", "space", "mushroom"]:
+	for zone in ["forest", "city", "cave", "beach", "snow", "pirate", "space", "carnival"]:
 		var c: Vector3 = AREA_CENTERS[zone]
 		var root := Node3D.new()
 		root.position = c + Vector3(rng.randf_range(-9.0, 9.0), 0.75, rng.randf_range(-9.0, 9.0))
@@ -13321,7 +12890,7 @@ func _v53_shots() -> void:
 	_build_pet("octopus")
 	var shots := [
 		["space", Vector3(58, 0, -36), -0.28, 0.12],
-		["mushroom", Vector3(-45, 0, 45), 2.36, 0.10],
+		["robot", Vector3(-14, 0, -64), 3.14, 0.10],
 		["forest", Vector3(0, 0, 15), 0.0, 0.06],
 	]
 	for spec in shots:
@@ -13414,153 +12983,6 @@ func _make_cosmetic_v53(root: Node3D, kind: String) -> bool:
 # Rainbow Falls + Bamboo Temple zones, Balloon Pop + Star Race
 # gamemodes. Original content; custom soundboard/dark menu/ghost
 # clone/room codes unchanged. Arms geometry untouched.
-func _build_rainbow() -> void:
-	var c: Vector3 = AREA_CENTERS["rainbow"] # (66,0,58) south-east
-	_tcyl(self, c + Vector3(0, -0.24, 0), 15.5, 0.5, "grass", 12.0, Color(0.62, 0.88, 0.62))
-	_area_sign(c + Vector3(-7, 9.2, -9), "RAINBOW FALLS", Color(1.0, 0.65, 0.9))
-	var cols := [Color(0.95,0.35,0.4), Color(0.98,0.62,0.25), Color(0.98,0.88,0.3), Color(0.45,0.92,0.5), Color(0.4,0.75,1.0), Color(0.72,0.5,1.0)]
-	# Cliff tower with waterfall sheets + spiral decks + slide.
-	var cliff := c + Vector3(5, 0, 5)
-	_tsphere(self, cliff + Vector3(0, 3.6, 0), 4.4, "rock", 2.4, Color(0.78,0.8,0.85), Vector3(1.0, 1.25, 1.0))
-	hand_trunks.append([cliff, 3.4, 8.6])
-	platforms.append(AABB(cliff + Vector3(-3.4, 8.35, -3.4), Vector3(6.8, 0.3, 6.8)))
-	_tcyl(self, cliff + Vector3(0, 8.55, 0), 3.7, 0.3, "wood", 2.0)
-	for j in range(7):
-		var a := float(j) * 0.92
-		_deck(cliff + Vector3(cos(a) * 4.3, 1.1 + float(j) * 1.18, sin(a) * 4.3), Vector3(1.5, 0.18, 1.5), Color(0.6,0.75,0.9))
-	for j in range(3):
-		var fall := _box(self, cliff + Vector3(-2.6 + float(j) * 2.6, 4.1, -4.05), Vector3(2.1, 8.2, 0.18), Color(0.55,0.88,1.0,0.55))
-		(fall.mesh as BoxMesh).material = _umat(Color(0.55,0.88,1.0,0.55))
-		fall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		v54_props += 1
-	_add_slide(cliff + Vector3(0, 8.7, 0), c + Vector3(-8, 0.3, -7), Color(0.45,0.8,1.0), 1.7)
-	_area_sign(cliff + Vector3(0, 10.4, 0), "RAINBOW CLIFF", Color(0.75,0.95,1.0), 64)
-	# Rainbow arcs: coloured sphere segments over the pool.
-	for arc in range(2):
-		var arc_root := Node3D.new()
-		arc_root.position = c + Vector3(-4.0 + float(arc) * 7.0, 0, -4.0 - float(arc) * 3.0)
-		arc_root.rotation.y = -2.35 # face players arriving from the hub
-		add_child(arc_root)
-		var rad := 6.5 - float(arc) * 1.6
-		for band in range(cols.size()):
-			var ring := MeshInstance3D.new()
-			var torus := TorusMesh.new()
-			var rr := rad - float(band) * 0.34
-			torus.inner_radius = rr - 0.17
-			torus.outer_radius = rr + 0.17
-			torus.rings = 48
-			torus.ring_segments = 10
-			torus.material = _umat(cols[band])
-			ring.mesh = torus
-			ring.rotation_degrees.x = 90.0 # vertical arc, lower half underground
-			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			arc_root.add_child(ring)
-		v54_props += 6
-	# Pool + koi + mist orbs + flowers/palms.
-	var pool := _tcyl(self, c + Vector3(-4, 0.06, -6), 4.6, 0.12, "water", 2.6, Color(0.6,0.92,1.0))
-	water_mats.append((pool.mesh as CylinderMesh).material as StandardMaterial3D)
-	_area_sign(c + Vector3(-4, 1.7, -6), "RAINBOW POOL", Color(0.7,0.95,1.0), 56)
-	for j in range(6):
-		var koi := Node3D.new()
-		koi.position = c + Vector3(-4.0 + rng.randf_range(-3.0,3.0), 0.32, -6.0 + rng.randf_range(-3.0,3.0))
-		add_child(koi)
-		_sphere(koi, Vector3.ZERO, 0.22, Color(0.98,0.55,0.25) if j % 2 == 0 else Color.WHITE, Vector3(0.8,0.55,1.5))
-		_cone(koi, Vector3(0, 0, 0.42), 0.16, 0.34, Color(0.98,0.72,0.35)).rotation_degrees.x = 90.0
-		v54_anim.append({"node": koi, "kind": "bob", "phase": float(j)*1.4, "base_y": 0.32})
-		v54_props += 1
-	for j in range(14):
-		var mist := _sphere(self, c + Vector3(rng.randf_range(-12.0,12.0), rng.randf_range(0.8,4.6), rng.randf_range(-11.0,11.0)), 0.20, cols[j % cols.size()])
-		(mist.mesh as SphereMesh).material = _umat(cols[j % cols.size()])
-		mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		v54_anim.append({"node": mist, "kind": "bob", "phase": float(j)*0.9, "base_y": mist.position.y})
-		v54_props += 1
-	for j in range(12):
-		var fp := c + Vector3(rng.randf_range(-13.0,13.0), 0.35, rng.randf_range(-12.0,12.0))
-		if fp.distance_to(cliff) < 6.0:
-			continue
-		_cylinder(self, fp + Vector3(0,-0.15,0), 0.05, 0.5, Color(0.35,0.65,0.35))
-		_sphere(self, fp + Vector3(0,0.22,0), 0.24, cols[j % cols.size()], Vector3(1.0,0.75,1.0))
-		v54_props += 1
-	_v50_treasure(cliff + Vector3(0, 9.15, 0), "rainbow")
-	_v50_treasure(c + Vector3(-10, 0.8, 6), "rainbow")
-	_v50_treasure(c + Vector3(11, 0.8, -9), "rainbow")
-	_add_banana_at(cliff + Vector3(0, 9.9, 0))
-	_add_banana_at(c + Vector3(-4, 1.6, -6))
-	_add_banana_at(c + Vector3(-11, 2.2, -11))
-	_area_sign(c + Vector3(-13, 2.2, -10), "PATH TO FOREST HUB", Color(0.98,0.94,0.85), 40)
-
-
-func _build_bamboo() -> void:
-	var c: Vector3 = AREA_CENTERS["bamboo"] # (-66,0,-52) north-west
-	_tcyl(self, c + Vector3(0, -0.24, 0), 15.5, 0.5, "grass", 12.0, Color(0.55, 0.82, 0.55))
-	_area_sign(c + Vector3(7, 9.4, 9), "BAMBOO TEMPLE", Color(0.6, 1.0, 0.7))
-	# Pagoda temple: 3 tiers, roofs, decks, slide, bells.
-	var temple := c + Vector3(-3, 0, -3)
-	for tier in range(3):
-		var w := 7.6 - float(tier) * 1.7
-		var y := float(tier) * 2.7
-		_tbox(self, temple + Vector3(0, y + 1.25, 0), Vector3(w, 2.5, w), "wood", 2.0, Color(0.92,0.8,0.66))
-		platforms.append(AABB(temple + Vector3(-w*0.5, y, -w*0.5), Vector3(w, 2.55, w)))
-		var roof := _cone(self, temple + Vector3(0, y + 3.15, 0), w * 0.78, 1.5, Color(0.72,0.3,0.28))
-		roof.scale = Vector3(1.0, 1.0, 1.0)
-		platforms.append(AABB(temple + Vector3(-w*0.42, y + 2.5, -w*0.42), Vector3(w*0.84, 0.3, w*0.84)))
-		for sx in [-1.0, 1.0]:
-			for sz in [-1.0, 1.0]:
-				var bell := _sphere(self, temple + Vector3(sx*w*0.55, y + 2.55, sz*w*0.55), 0.22, Color(1.0,0.82,0.3))
-				(bell.mesh as SphereMesh).material = _umat(Color(1.0,0.82,0.3))
-				v54_anim.append({"node": bell, "kind": "bob", "phase": sx+sz+float(tier), "base_y": bell.position.y})
-		v54_props += 3
-	_box(self, temple + Vector3(0, 1.35, 3.86), Vector3(1.7, 2.7, 0.18), Color(0.45,0.3,0.2))
-	_area_sign(temple + Vector3(0, 10.6, 0), "ARKSIS TEMPLE", Color(1.0,0.85,0.5), 64)
-	for j in range(8):
-		var a := float(j) * 0.85
-		_deck(temple + Vector3(cos(a) * 5.0, 0.9 + float(j) * 1.05, sin(a) * 5.0), Vector3(1.5, 0.18, 1.5), Color(0.55,0.75,0.5))
-	_add_slide(temple + Vector3(0, 8.6, 0), c + Vector3(9, 0.3, 8), Color(0.85,0.4,0.35), 1.7)
-	# Bamboo forest: climbable stalks with leaf tops.
-	for j in range(26):
-		var bp := c + Vector3(rng.randf_range(-14.0,14.0), 0, rng.randf_range(-13.0,13.0))
-		if bp.distance_to(temple) < 7.5:
-			continue
-		var bh := rng.randf_range(3.2, 6.8)
-		_cylinder(self, bp + Vector3(0, bh*0.5, 0), 0.17, bh, Color(0.45,0.8,0.42))
-		hand_trunks.append([bp, 0.20, bh])
-		for ring in range(3):
-			_cylinder(self, bp + Vector3(0, bh*(0.3+float(ring)*0.25), 0), 0.20, 0.12, Color(0.62,0.9,0.5))
-		_tsphere(self, bp + Vector3(0, bh + 0.55, 0), rng.randf_range(0.6,0.95), "leaves", 2.0, Color(0.55,0.85,0.5), Vector3(1.0,0.8,1.0))
-		platforms.append(AABB(bp + Vector3(-0.8, bh + 0.35, -0.8), Vector3(1.6, 0.25, 1.6)))
-		v54_props += 2
-	# Gate + lanterns + pond + stone lanterns.
-	var gate := c + Vector3(10, 0, 6)
-	for sx in [-1.0, 1.0]:
-		_cylinder(self, gate + Vector3(sx*2.2, 2.4, 0), 0.28, 4.8, Color(0.78,0.32,0.3))
-		hand_trunks.append([gate + Vector3(sx*2.2, 0, 0), 0.32, 4.8])
-	_box(self, gate + Vector3(0, 5.1, 0), Vector3(6.4, 0.45, 0.55), Color(0.78,0.32,0.3))
-	_box(self, gate + Vector3(0, 4.15, 0), Vector3(5.2, 0.35, 0.45), Color(0.72,0.3,0.28))
-	platforms.append(AABB(gate + Vector3(-3.2, 5.3, -0.4), Vector3(6.4, 0.3, 0.8)))
-	_area_sign(gate + Vector3(0, 6.1, 0), "TEMPLE GATE", Color(1.0,0.75,0.6), 56)
-	for j in range(10):
-		var lp := c + Vector3(-11.0 + float(j)*2.4, 0, 11.0 - float(j%2)*2.0)
-		_cylinder(self, lp + Vector3(0, 0.8, 0), 0.14, 1.6, Color(0.62,0.64,0.68))
-		var lamp := _sphere(self, lp + Vector3(0, 1.85, 0), 0.30, Color(1.0,0.85,0.45))
-		(lamp.mesh as SphereMesh).material = _umat(Color(1.0,0.85,0.45))
-		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		v54_anim.append({"node": lamp, "kind": "bob", "phase": float(j)*1.1, "base_y": 1.85})
-		v54_props += 1
-	var pond := _tcyl(self, c + Vector3(7, 0.06, -9), 3.9, 0.12, "water", 2.4, Color(0.6,0.92,0.85))
-	water_mats.append((pond.mesh as CylinderMesh).material as StandardMaterial3D)
-	for j in range(7):
-		var lotus := _sphere(self, c + Vector3(7.0+rng.randf_range(-2.8,2.8), 0.3, -9.0+rng.randf_range(-2.8,2.8)), 0.30, Color(1.0,0.65,0.85), Vector3(1.0,0.55,1.0))
-		v54_anim.append({"node": lotus, "kind": "bob", "phase": float(j)*1.3, "base_y": 0.3})
-		v54_props += 1
-	_v50_treasure(temple + Vector3(0, 9.0, 0), "bamboo")
-	_v50_treasure(gate + Vector3(0, 5.95, 0), "bamboo")
-	_v50_treasure(c + Vector3(7, 0.9, -9), "bamboo")
-	_add_banana_at(temple + Vector3(0, 9.7, 0))
-	_add_banana_at(gate + Vector3(0, 6.6, 0))
-	_add_banana_at(c + Vector3(-12, 3.2, 10))
-	_area_sign(c + Vector3(13, 2.2, 10), "PATH TO FOREST HUB", Color(0.98,0.94,0.85), 40)
-
-
 func _build_v54_modes() -> void:
 	# Balloon Pop: 15 balloons drifting around the valley.
 	var cols := [Color(0.95,0.35,0.45), Color(0.4,0.75,1.0), Color(0.98,0.85,0.3), Color(0.5,0.95,0.55), Color(0.85,0.55,1.0)]
@@ -13574,7 +12996,7 @@ func _build_v54_modes() -> void:
 		_cylinder(root, Vector3(0, -1.25, 0), 0.02, 1.0, Color(0.92,0.92,0.92))
 		balloon_nodes.append({"node": root, "base_y": root.position.y, "phase": float(j)*1.37, "color": cols[j % cols.size()]})
 	# Star Race: 10 glowing gates in a course across zones.
-	var course := ["forest", "city", "sky", "space", "pirate", "rainbow", "carnival", "mushroom", "desert", "bamboo"]
+	var course := ["forest", "city", "sky", "space", "pirate", "dome", "carnival", "snow", "volcano", "robot"]
 	for j in range(course.size()):
 		var c: Vector3 = AREA_CENTERS[course[j]]
 		var root := Node3D.new()
@@ -13686,8 +13108,8 @@ func _v54_shots() -> void:
 	shop_pet = "peacock"
 	_build_pet("peacock")
 	var shots := [
-		["rainbow", Vector3(56, 0, 46), -2.35, 0.12],
-		["bamboo", Vector3(-54, 0, -40), 0.79, 0.10],
+		["pirate", Vector3(53, 0, 15), -1.02, 0.12],
+		["carnival", Vector3(0, 0, 34), 3.14, 0.10],
 		["forest", Vector3(0, 0, 15), 0.0, 0.06],
 	]
 	for spec in shots:
@@ -13952,7 +13374,7 @@ func _build_robot() -> void:
 
 func _build_v55_modes() -> void:
 	# Dino Egg Hunt: 12 glowing eggs hidden across 12 zones.
-	var egg_zones := ["dino", "forest", "carnival", "mushroom", "rainbow", "winter", "beach", "candy", "sky", "pirate", "bamboo", "robot"]
+	var egg_zones := ["dino", "forest", "carnival", "space", "sky", "beach", "city", "pirate", "robot", "cave", "snow", "volcano"]
 	var egg_cols := [Color(0.92, 0.97, 0.85), Color(0.75, 0.95, 0.8), Color(0.98, 0.88, 0.7), Color(0.8, 0.9, 1.0)]
 	for j in range(egg_zones.size()):
 		var c: Vector3 = AREA_CENTERS[egg_zones[j]]
@@ -13972,7 +13394,7 @@ func _build_v55_modes() -> void:
 		lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		egg_nodes.append({"node": root, "zone": egg_zones[j], "base_y": root.position.y, "found": false})
 	# Ring Rush: 12 sequential neon rings across zones.
-	var course := ["forest", "robot", "bamboo", "desert", "mushroom", "winter", "dino", "rainbow", "pirate", "space", "sky", "city"]
+	var course := ["forest", "robot", "cave", "volcano", "space", "carnival", "dino", "beach", "pirate", "sky", "snow", "city"]
 	for j in range(course.size()):
 		var c2: Vector3 = AREA_CENTERS[course[j]]
 		var root2 := Node3D.new()
@@ -14330,4 +13752,78 @@ func _v59_shots() -> void:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png("/tmp/tags59_menu_shot.png")
 	print("[SHOT] v59_menu cat=SETTINGS")
+	get_tree().quit(0)
+
+
+# ------------------------------------------------- v6.0 QUALITY FOCUS
+# Freed budget from 6 removed maps: spawn/forest polish only.
+# Cheap emissive lanterns (no extra lights), flower beds, stone
+# edging along spawn paths. Culling from 5.9 handles cost.
+var v60_props: int = 0
+func _build_v60_polish() -> void:
+	# Lantern posts lining the three spawn paths.
+	for spec in [[Vector3(-2.2, 0, 10), 0.0], [Vector3(2.2, 0, 10), 0.0],
+			[Vector3(-2.2, 0, 2), 0.0], [Vector3(2.2, 0, 2), 0.0],
+			[Vector3(-6.5, 0, -6), 0.0], [Vector3(6.5, 0, -6), 0.0],
+			[Vector3(-10, 0, 8), 0.0], [Vector3(10, 0, 8), 0.0]]:
+		var lp: Vector3 = spec[0]
+		_cylinder(self, lp + Vector3(0, 1.1, 0), 0.06, 2.2, Color(0.32, 0.24, 0.16))
+		var bulb := _sphere(self, lp + Vector3(0, 2.35, 0), 0.17, Color(1.0, 0.82, 0.45))
+		(bulb.mesh as SphereMesh).material = _umat(Color(1.0, 0.82, 0.45))
+		bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_cone(self, lp + Vector3(0, 2.62, 0), 0.30, 0.28, Color(0.25, 0.35, 0.30))
+		v60_props += 3
+	# Flower beds flanking spawn (flat discs + coloured heads, no shadow).
+	for bed in [Vector3(-4.5, 0, 11), Vector3(4.5, 0, 11), Vector3(-4.5, 0, 5), Vector3(4.5, 0, 5)]:
+		var disc := _cylinder(self, bed + Vector3(0, 0.05, 0), 1.15, 0.10, Color(0.30, 0.42, 0.24))
+		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for j in range(9):
+			var fa := TAU * float(j) / 9.0
+			var fh := _sphere(self, bed + Vector3(cos(fa) * 0.75, 0.22, sin(fa) * 0.75), 0.09,
+				[Color(0.95, 0.45, 0.55), Color(0.98, 0.85, 0.35), Color(0.92, 0.92, 0.98)][j % 3],
+				Vector3(1.0, 0.7, 1.0))
+			fh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			v60_props += 1
+		v60_props += 1
+	# Stone edging along main spawn path.
+	for j in range(10):
+		for sx in [-1.0, 1.0]:
+			var st := _sphere(self, Vector3(sx * 1.05, 0.10, 13.5 - float(j) * 1.35), 0.16,
+				Color(0.78, 0.78, 0.80), Vector3(1.0, 0.65, 1.0))
+			st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			v60_props += 1
+
+
+func _v60_shots() -> void:
+	if desktop_help != null:
+		desktop_help.visible = false
+	if desktop_menu != null:
+		desktop_menu.visible = false
+	_set_gamemode("free_roam")
+	_apply_cosmetic("none")
+	shop_pet = "none"
+	_build_pet("none")
+	perf_mode = "medium"
+	_apply_perf_mode(false)
+	_set_menu_open(false)
+	menu_root.visible = false
+	var shots := [
+		["forest", Vector3(0, 0, 18), 0.0, -0.10],
+		["pirate", Vector3(53, 0, 15), -1.02, 0.08],
+		["space", Vector3(58, 0, -36), -0.28, 0.12],
+		["dino", Vector3(8, 0, 66), 2.85, 0.08],
+	]
+	for spec in shots:
+		_teleport_to_map(String(spec[0]))
+		rig.position = spec[1]
+		velocity = Vector3.ZERO
+		desktop_yaw = float(spec[2])
+		desktop_pitch = float(spec[3])
+		camera.position = Vector3(0, 1.7, 0)
+		left_hand.position = Vector3(-0.38, 0.85, -0.62)
+		right_hand.position = Vector3(0.38, 0.85, -0.62)
+		for i in range(34):
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png("/tmp/tags60_%s_shot.png" % String(spec[0]))
+		print("[SHOT] v60_%s zones=%d bots=%d props=%d" % [String(spec[0]), AREA_CENTERS.size(), bots.size(), v60_props])
 	get_tree().quit(0)

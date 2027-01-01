@@ -1,7 +1,7 @@
 # 🦍 TAGS
 
 **Original gorilla-style VR fan game for Meta Quest 3 / 3S.**
-Hand-push locomotion, 19 zones, bots, gamemodes, shop, pets, hand tracking, and the dark **ARKSIS MENU** with 1,375 working items.
+Hand-push locomotion, 13 zones, bots, gamemodes, shop, pets, hand tracking, and the dark **ARKSIS MENU** with 1,369 working items.
 
 > ⚠️ Unofficial fan game. **Not affiliated with Gorilla Tag or Another Axiom.** Original code, layout, and content.
 
@@ -11,7 +11,7 @@ Hand-push locomotion, 19 zones, bots, gamemodes, shop, pets, hand tracking, and 
 
 Open the site in your Quest browser (or scan its QR code with the headset) and install the APK there. No computer, no sideloading.
 
-Current version: **v5.9.0** (arms fix + performance fix + hand tracking).
+Current version: **v6.0.0** (arms fix + performance fix + hand tracking).
 
 ## 📸 Screenshots
 
@@ -31,9 +31,9 @@ Current version: **v5.9.0** (arms fix + performance fix + hand tracking).
 
 - **Movement** — gorilla hand-push locomotion, long arms, knuckle hands glued to controllers
 - **Hand tracking** — put controllers down and your real hands drive movement. Right pinch = press, left pinch = menu, fist = grip. Pick controllers up and it switches back automatically
-- **19 zones** — Forest Hub, City Rooftops, Crystal Cave, Banana Beach, Underwater Dome, Snow Mountain, Volcano, Haunted Carnival, Sky Ruins, Winter Festival, Pirate Bay, Desert Canyon, Candy Kingdom, Space Base, Mushroom Grove, Rainbow Falls, Bamboo Temple, Dino Valley, Robot Factory
+- **13 zones** — Forest Hub, City Rooftops, Crystal Cave, Banana Beach, Underwater Dome, Snow Mountain, Volcano, Haunted Carnival, Sky Ruins, Pirate Bay, Space Base, Dino Valley, Robot Factory
 - **17 gamemodes** — Tag Rush, Infection, Paintbrawl, Coin Rush, Lava Floor, Treasure Hunt, Balloon Pop, Ghost Boss Fight, and more
-- **ARKSIS MENU** — 1,375 selectable items: PLAYER / ROOM / FUN-GUNS / VISUAL / QUESTS / SHOP / SOUNDBOARD / SETTINGS
+- **ARKSIS MENU** — 1,369 selectable items: PLAYER / ROOM / FUN-GUNS / VISUAL / QUESTS / SHOP / SOUNDBOARD / SETTINGS
 - **Ghost Monke** — you turn invisible, a clone of you stays visible, bots chase the clone
 - **Shop + ARKSIS COINS** — 79 cosmetics, 32 pets, trails, auras, hand items. No real money
 - **Custom soundboard** — only *your* sounds: put files in `Download/ArksisSounds` on the headset (`slot01.mp3` … `slot60.mp3`), then SOUNDBOARD → Rescan Sounds
