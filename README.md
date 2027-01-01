@@ -1,7 +1,7 @@
 # 🦍 TAGS
 
 **Original gorilla-style VR fan game for Meta Quest 3 / 3S.**
-Hand-push locomotion, 13 zones, bots, gamemodes, shop, pets, hand tracking, and the dark **ARKSIS MENU** with 1,369 working items.
+Hand-push locomotion, 13 zones, bots, gamemodes, shop, pets, hand tracking, and the dark **ARKSIS MENU** with 1,392 working items.
 
 > ⚠️ Unofficial fan game. **Not affiliated with Gorilla Tag or Another Axiom.** Original code, layout, and content.
 
@@ -11,7 +11,7 @@ Hand-push locomotion, 13 zones, bots, gamemodes, shop, pets, hand tracking, and 
 
 Open the site in your Quest browser (or scan its QR code with the headset) and install the APK there. No computer, no sideloading.
 
-Current version: **v6.1.0** (arms fix + performance fix + hand tracking).
+Current version: **v6.2.0** (soundboard: favorites/recent/filters, subfolders, volume + BASS EQ + pitch + loop, stop-all).
 
 ## 📸 Screenshots
 
@@ -33,10 +33,10 @@ Current version: **v6.1.0** (arms fix + performance fix + hand tracking).
 - **Hand tracking** — put controllers down and your real hands drive movement. Right pinch = press, left pinch = menu, fist = grip. Pick controllers up and it switches back automatically
 - **13 zones** — Forest Hub, City Rooftops, Crystal Cave, Banana Beach, Underwater Dome, Snow Mountain, Volcano, Haunted Carnival, Sky Ruins, Pirate Bay, Space Base, Dino Valley, Robot Factory
 - **17 gamemodes** — Tag Rush, Infection, Paintbrawl, Coin Rush, Lava Floor, Treasure Hunt, Balloon Pop, Ghost Boss Fight, and more
-- **ARKSIS MENU** — 1,369 selectable items: PLAYER / ROOM / FUN-GUNS / VISUAL / QUESTS / SHOP / SOUNDBOARD / SETTINGS
+- **ARKSIS MENU** — 1,392 selectable items: PLAYER / ROOM / FUN-GUNS / VISUAL / QUESTS / SHOP / SOUNDBOARD / SETTINGS
 - **Ghost Monke** — you turn invisible, a clone of you stays visible, bots chase the clone
 - **Shop + ARKSIS COINS** — 79 cosmetics, 32 pets, trails, auras, hand items. No real money
-- **Custom soundboard** — only *your* sounds: put files in `Download/ArksisSounds` on the headset (`slot01.mp3` … `slot60.mp3`), then SOUNDBOARD → Rescan Sounds
+- **Custom soundboard** — only *your* sounds: put .mp3/.wav/.ogg in `Download/ArksisSounds` (subfolders OK, `slot01`…`slot60` too), then SOUNDBOARD → Rescan. Favorites ★, recent, filter by name prefix (`meme_airhorn.mp3`), master **Volume −24…+6dB**, **BASS −12…+12dB** low-shelf EQ, pitch, loop, STOP ALL, now-playing HUD. Friends hear it if they have the same filename, with your volume/bass/pitch/loop
 - **Private multiplayer** — host/join with room codes or LAN discovery, voice chat, synced cosmetics and soundboard. Max 8 players, private rooms only
 - **Performance modes** — SETTINGS → Performance: Low / Medium / High, plus an FPS counter
 

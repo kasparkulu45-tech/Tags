@@ -1,5 +1,5 @@
 extends Node3D
-## Tags 6.1.0 EVERYTHING BETTER (no new maps: RECENT menu + remembered page, movement tracking guard/two-hand balance, bot home-clamp/stuck recovery, gamemode cleanup, floor grid) on 6.0.0 QUALITY FOCUS (19->13 maps: removed Winter Festival, Desert Canyon, Candy Kingdom, Mushroom Grove, Rainbow Falls, Bamboo Temple; bots 38->26; spawn/forest polish, signpost readable) on 5.9.0 PERFORMANCE FIX 2 (tiered culling, spatial contact grid, bot/anim throttling, particle caps, Auto performance) on 5.8.0 ARMS FIX ONLY (analytic elbow IK no lag, shoulders on torso, wrist at cuff, thicker hand, remote arms same IK) on 5.7.0 PERFORMANCE FIX (distance culling, shadow cut, bot throttling, FPS + Performance Low/Med/High) on 5.6.0 HAND TRACKING (OpenXR tracked hands + pinch, controller fallback) on 5.5.0 EVERYTHING MAX AGAIN (Dino Valley + Robot Factory, Egg Hunt + Ring Rush) on 5.4.0 MAX EVERYTHING (Rainbow Falls + Bamboo Temple, Balloon Pop + Star Race) on 5.3.0 EVERYTHING MAX (Space Base + Mushroom Grove, Lava Floor + Treasure Hunt) on 5.2.0 ADD EVERYTHING QUICK MAX on 5.1.0 MAX EVERYTHING OUT on 5.0.0 PIRATE BAY + DESERT CANYON + CANDY KINGDOM on 4.9 GHOST MONKE CLONE (invisible player + visible decoy clone) on 4.8 PAINTBRAWL + WINTER FESTIVAL + GHOST BOSS on 4.7 MORE SHOP + CARNIVAL + SKY RUINS + COIN RUSH on 4.6 ROOM CODES (host code + join by code + LAN find) on 4.5 CUSTOM SOUNDS ONLY on 4.4 dark menu / 4.3 MAX QUALITY on 4.2 UNDERWATER DOME zone (concept B) on 4.1 ARMS FIX / 4.0 FRESH START: one big connected forest valley (~124m across),
+## Tags 6.2.0 SOUNDBOARD BETTER (custom only: favorites/recent/filter by prefix, subfolders, volume+bass EQ+pitch+loop, stop all, now-playing HUD, synced state) on 6.1.0 EVERYTHING BETTER (no new maps: RECENT menu + remembered page, movement tracking guard/two-hand balance, bot home-clamp/stuck recovery, gamemode cleanup, floor grid) on 6.0.0 QUALITY FOCUS (19->13 maps: removed Winter Festival, Desert Canyon, Candy Kingdom, Mushroom Grove, Rainbow Falls, Bamboo Temple; bots 38->26; spawn/forest polish, signpost readable) on 5.9.0 PERFORMANCE FIX 2 (tiered culling, spatial contact grid, bot/anim throttling, particle caps, Auto performance) on 5.8.0 ARMS FIX ONLY (analytic elbow IK no lag, shoulders on torso, wrist at cuff, thicker hand, remote arms same IK) on 5.7.0 PERFORMANCE FIX (distance culling, shadow cut, bot throttling, FPS + Performance Low/Med/High) on 5.6.0 HAND TRACKING (OpenXR tracked hands + pinch, controller fallback) on 5.5.0 EVERYTHING MAX AGAIN (Dino Valley + Robot Factory, Egg Hunt + Ring Rush) on 5.4.0 MAX EVERYTHING (Rainbow Falls + Bamboo Temple, Balloon Pop + Star Race) on 5.3.0 EVERYTHING MAX (Space Base + Mushroom Grove, Lava Floor + Treasure Hunt) on 5.2.0 ADD EVERYTHING QUICK MAX on 5.1.0 MAX EVERYTHING OUT on 5.0.0 PIRATE BAY + DESERT CANYON + CANDY KINGDOM on 4.9 GHOST MONKE CLONE (invisible player + visible decoy clone) on 4.8 PAINTBRAWL + WINTER FESTIVAL + GHOST BOSS on 4.7 MORE SHOP + CARNIVAL + SKY RUINS + COIN RUSH on 4.6 ROOM CODES (host code + join by code + LAN find) on 4.5 CUSTOM SOUNDS ONLY on 4.4 dark menu / 4.3 MAX QUALITY on 4.2 UNDERWATER DOME zone (concept B) on 4.1 ARMS FIX / 4.0 FRESH START: one big connected forest valley (~124m across),
 ## arms/hands rebuilt from zero, zones joined by ground/paths/bridges.
 ## Tags 3.2.0 - ARKSIS legit template integrated: 1000+ working menu items
 ## (RGB presets, sound slots, practice drills/quests, finer levels) in the APK.
@@ -599,6 +599,23 @@ var active_gun: String = ""
 var ban_duration: float = 30.0 # seconds; -1 = until reset
 var all_pages: Array = []
 var custom_sound_cache: Dictionary = {}
+# 6.2 soundboard state (custom files only, persisted)
+var sb_sounds: Array = [] # dicts path/name/rel/cat
+var sb_favorites: Array[String] = []
+var sb_recent: Array[String] = []
+var sb_filter: String = "all" # all/favorites/recent/cat:<prefix>
+var sb_mode: String = "play" # play/fav
+var sb_volume_db: float = 0.0
+var sb_bass_db: float = 0.0
+var sb_pitch: float = 1.0
+var sb_loop: bool = false
+var sb_now_name: String = ""
+var sb_now_path: String = ""
+var sb_now_player: AudioStreamPlayer = null
+var sb_bus_idx: int = -1
+var sb_remote_bus_idx: int = -1
+var sb_bass_effect: AudioEffectLowShelfFilter = null
+var sb_remote_bass_effect: AudioEffectLowShelfFilter = null
 var gun_body: MeshInstance3D
 # --- v4.0 FRESH START: ONE big connected valley, no islands/portals.
 # Forest hub centre, five zones around it on the same ground, joined
@@ -975,9 +992,9 @@ func _build_category_pages() -> Array:
 		["perf:high", "Performance: High (pretty)"],
 		["fps:on", "FPS Counter: On"],
 		["fps:off", "FPS Counter: Off"],
-		["whatsnew:1", "What's New 6.1 (1/3)"],
-		["whatsnew:2", "What's New 6.1 (2/3)"],
-		["whatsnew:3", "What's New 6.1 (3/3)"],
+		["whatsnew:1", "What's New 6.2 (1/3)"],
+		["whatsnew:2", "What's New 6.2 (2/3)"],
+		["whatsnew:3", "What's New 6.2 (3/3)"],
 	])
 	if not grouped.has("QUESTS|options"):
 		grouped["QUESTS|options"] = []
@@ -1007,7 +1024,34 @@ func _build_category_pages() -> Array:
 	# Download/ArksisSounds (or user://sounds) and press the slot.
 	if not grouped.has("SOUNDBOARD|options"):
 		grouped["SOUNDBOARD|options"] = []
-	grouped["SOUNDBOARD|options"].append(["rescan_sounds", "Rescan Sounds"])
+	grouped["SOUNDBOARD|options"].append_array([
+		["rescan_sounds", "Rescan Sounds"],
+		["sb_stop:all", "STOP ALL Sounds"],
+		["sb_filter:cycle", "Filter: All"],
+		["sb_mode:play", "Tap Sound: PLAY"],
+		["sb_mode:fav", "Tap Sound: FAVORITE"],
+		["sb_volume:-24", "Sound Volume -24dB"],
+		["sb_volume:-18", "Sound Volume -18dB"],
+		["sb_volume:-12", "Sound Volume -12dB"],
+		["sb_volume:-6", "Sound Volume -6dB"],
+		["sb_volume:0", "Sound Volume 0dB"],
+		["sb_volume:6", "Sound Volume +6dB"],
+		["sb_bass:-12", "BASS -12dB"],
+		["sb_bass:-6", "BASS -6dB"],
+		["sb_bass:0", "BASS 0dB"],
+		["sb_bass:6", "BASS +6dB"],
+		["sb_bass:12", "BASS +12dB BOOST"],
+		["sb_pitch:0.5", "Pitch x0.5"],
+		["sb_pitch:0.75", "Pitch x0.75"],
+		["sb_pitch:1", "Pitch x1.0"],
+		["sb_pitch:1.25", "Pitch x1.25"],
+		["sb_pitch:1.5", "Pitch x1.5"],
+		["sb_pitch:2", "Pitch x2.0"],
+		["sb_loop:off", "Loop: OFF"],
+		["sb_loop:on", "Loop: ON"],
+		["sb_help:1", "Help: Add Sounds"],
+		["sb_help:2", "Help: Folders + Friends"],
+	])
 	for slot in range(1, 61):
 		grouped["SOUNDBOARD|options"].append(
 			["sound_slot:" + str(slot), "CUSTOM slot%02d.mp3" % slot])
@@ -1154,6 +1198,7 @@ func _ready() -> void:
 	if htcfg.load("user://hand_tracking.cfg") == OK:
 		hand_tracking_enabled = bool(htcfg.get_value("input", "hand_tracking", true))
 		mods["hand_tracking"] = hand_tracking_enabled
+	_load_soundboard_cfg()
 	_setup_xr()
 	_build_environment()
 	_build_player()
@@ -3139,9 +3184,10 @@ func _refresh_menu() -> void:
 			var key: String = items[i][0]
 			accent.visible = true
 			lab.text = _mp_row_label(key) if page["type"] == "mp" else \
+				(_sb_row_label(key, items[i][1]) if (key.begins_with("sb_") or page["type"] == "custom_sounds") else \
 				(_shop_row_label(key, items[i][1]) if key.begins_with("shop_") else \
 				(_quest_row_label(key) if key.begins_with("quest:") else \
-				(("Ban Time: " + _ban_time_text()) if key == "ban_time" else items[i][1])))
+				(("Ban Time: " + _ban_time_text()) if key == "ban_time" else items[i][1]))))
 			lab.pixel_size = 0.00082 if lab.text.length() <= 21 else (0.00070 if lab.text.length() <= 27 else 0.00060)
 			if lab.text.length() > 32:
 				lab.text = lab.text.substr(0, 31) + ".."
@@ -3174,13 +3220,13 @@ func _refresh_menu() -> void:
 				(btn.mesh as BoxMesh).material = menu_mats["on"] if st[2] else menu_mats["option"]
 				(accent.mesh as BoxMesh).material = menu_mats["accent_on"] if st[2] else menu_mats["accent_neutral"]
 			elif page["type"] == "custom_sounds":
-				state.text = "PLAY" if not key.begins_with("__") else "INFO"
+				state.text = "INFO" if key.begins_with("__") else ("STOP" if _sb_is_playing(key) else ("STAR" if sb_mode == "fav" else "PLAY"))
 				state.modulate = Color(0.3, 1.0, 0.45)
 				(btn.mesh as BoxMesh).material = menu_mats["custom"]
 				(accent.mesh as BoxMesh).material = menu_mats["accent_on"]
 			elif page["type"] == "options":
 				var current := _option_is_current(key)
-				state.text = "PLAY" if (key == "rescan_sounds" or key.begins_with("sound_slot:")) else ("SET" if current else "PICK")
+				state.text = "PLAY" if (key == "rescan_sounds" or key.begins_with("sound_slot:")) else ("STOP" if key == "sb_stop:all" else ("SET" if current else "PICK"))
 				state.modulate = Color(0.25, 1.0, 0.4) if current else Color(0.72, 0.75, 0.82)
 				(btn.mesh as BoxMesh).material = menu_mats["option_set"] if current else menu_mats["option"]
 				(accent.mesh as BoxMesh).material = menu_mats["accent_on"] if current else menu_mats["accent_neutral"]
@@ -3270,6 +3316,14 @@ func _menu_action(action: String) -> void:
 
 
 func _option_is_current(key: String) -> bool:
+	if key == "sb_mode:play":
+		return sb_mode == "play"
+	if key == "sb_mode:fav":
+		return sb_mode == "fav"
+	if key == "sb_loop:on":
+		return sb_loop
+	if key == "sb_loop:off":
+		return not sb_loop
 	var kind := key.split(":")[0]
 	if kind == "gamemode":
 		return gamemode == key.split(":")[1]
@@ -3850,6 +3904,43 @@ func _apply_option(key: String) -> void:
 			_apply_fur()
 		"sound_slot":
 			_play_sound_slot(int(value))
+		"sb_stop":
+			_sb_stop_all(true)
+		"sb_filter":
+			_sb_cycle_filter()
+		"sb_mode":
+			sb_mode = value
+			_save_soundboard_cfg()
+			_mp_show_message("Soundboard tap: " + ("FAVORITE (tap a sound to star it)" if value == "fav" else "PLAY"), 4.0)
+		"sb_volume":
+			sb_volume_db = clampf(float(value), -24.0, 6.0)
+			_sb_apply_bus()
+			_save_soundboard_cfg()
+			_mp_show_message("Soundboard volume %+ddB" % int(sb_volume_db), 3.0)
+		"sb_bass":
+			sb_bass_db = clampf(float(value), -12.0, 12.0)
+			_sb_apply_bus()
+			_save_soundboard_cfg()
+			_mp_show_message("BASS %+ddB (low shelf 180Hz)" % int(sb_bass_db), 3.0)
+		"sb_pitch":
+			sb_pitch = clampf(float(value), 0.5, 2.0)
+			if sb_now_player != null and sb_now_player.playing:
+				sb_now_player.pitch_scale = sb_pitch
+			_save_soundboard_cfg()
+			_mp_show_message("Soundboard pitch x%.2f" % sb_pitch, 3.0)
+		"sb_loop":
+			sb_loop = value == "on"
+			if sb_now_path != "":
+				var cur: AudioStream = custom_sound_cache.get(sb_now_path, null)
+				if cur != null:
+					_sb_set_stream_loop(cur, sb_loop)
+			_save_soundboard_cfg()
+			_mp_show_message("Soundboard loop " + ("ON" if sb_loop else "OFF"), 3.0)
+		"sb_help":
+			if value == "1":
+				_mp_show_message("Put .mp3/.wav/.ogg in Download/ArksisSounds, then Rescan. Subfolders OK!", 8.0)
+			else:
+				_mp_show_message("Name like meme_airhorn.mp3 = meme filter. Friends need same filename to hear it.", 8.0)
 		"drill":
 			var dp := value.split("-")
 			_start_drill(float(dp[0]), float(dp[1]))
@@ -5020,6 +5111,9 @@ func _update_hud() -> void:
 	else:
 		text = "%s   Score %d   Bananas %d   Coins %d   Time %s%s\n%s" % [
 			GAMEMODE_NAMES[gamemode], score, bananas_collected, arksis_coins, time_text, infected_text, mods_text]
+	_sb_check_now()
+	if sb_now_name != "":
+		text = "♪ %s  Vol %+ddB Bass %+ddB Pitch x%.2f%s\n%s" % [sb_now_name, int(sb_volume_db), int(sb_bass_db), sb_pitch, " LOOP" if sb_loop else "", text]
 	if mp_message != "" and _now_sec() < mp_message_until:
 		text = mp_message + "\n" + text
 	elif mp_active:
@@ -6341,6 +6435,7 @@ const SAMPLE_RATE := 22050
 
 
 func _build_audio() -> void:
+	_setup_soundboard_buses()
 	for i in range(10):
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -2.0 # 3.3: was -7dB on quiet synth = barely audible
@@ -6409,6 +6504,8 @@ func _play_sound(key: String, from_network: bool = false) -> void:
 		p = audio_players[audio_index]
 		audio_index = (audio_index + 1) % audio_players.size()
 	p.stream = sounds[key]
+	p.bus = "Master"
+	p.pitch_scale = 1.0
 	# 4.3: UI/slap soft, soundboard full, music slightly under.
 	p.volume_db = -9.0 if key in ["menu_click", "menu_hover"] else (-5.0 if key in ["hand_slap", "tag_pop", "land_thud"] else -2.0)
 	p.set_meta("sound_key", key)
@@ -6421,67 +6518,343 @@ func _rpc_stop_sound(key: String) -> void:
 		_stop_sound_key(key)
 
 
-func _rescan_custom_sounds() -> void:
-	# Custom soundboard: drop .wav/.mp3/.ogg files into user://sounds/
-	# (created on first run) or, on Android, Download/ArksisSounds/.
-	# Scoped storage may block some folders; failures are silent.
-	DirAccess.make_dir_recursive_absolute("user://sounds")
-	var found: Array = [] # [path, label]
-	var seen: Dictionary = {}
-	var dirs := ["user://sounds", "/sdcard/Download/ArksisSounds", "/sdcard/Download"]
-	for dir_path in dirs:
-		var dir := DirAccess.open(dir_path)
-		if dir == null:
-			continue
-		dir.list_dir_begin()
-		var fname := dir.get_next()
-		while fname != "":
-			if not dir.current_is_dir():
-				var ext := fname.get_extension().to_lower()
-				if ext in ["wav", "mp3", "ogg"] and not seen.has(fname.to_lower()):
-					seen[fname.to_lower()] = true
-					var label := fname.get_basename()
-					if label.length() > 22:
-						label = label.substr(0, 22)
-					found.append([dir_path + "/" + fname, label])
+
+# --- 6.2 soundboard helpers (custom files only) ---
+func _load_soundboard_cfg() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load("user://soundboard.cfg") == OK:
+		sb_favorites.clear()
+		for f in cfg.get_value("sb", "favorites", []):
+			sb_favorites.append(String(f).to_lower())
+		sb_recent.clear()
+		for f in cfg.get_value("sb", "recent", []):
+			sb_recent.append(String(f).to_lower())
+		sb_filter = String(cfg.get_value("sb", "filter", "all"))
+		sb_mode = String(cfg.get_value("sb", "mode", "play"))
+		sb_volume_db = clampf(float(cfg.get_value("sb", "volume_db", 0.0)), -24.0, 6.0)
+		sb_bass_db = clampf(float(cfg.get_value("sb", "bass_db", 0.0)), -12.0, 12.0)
+		sb_pitch = clampf(float(cfg.get_value("sb", "pitch", 1.0)), 0.5, 2.0)
+		sb_loop = bool(cfg.get_value("sb", "loop", false))
+	option_current["sb_volume"] = "sb_volume:" + str(int(sb_volume_db))
+	option_current["sb_bass"] = "sb_bass:" + str(int(sb_bass_db))
+	option_current["sb_pitch"] = "sb_pitch:" + ("1" if sb_pitch == 1.0 else str(sb_pitch))
+	option_current["sb_loop"] = "sb_loop:on" if sb_loop else "sb_loop:off"
+	option_current["sb_mode"] = "sb_mode:" + sb_mode
+
+
+func _save_soundboard_cfg() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("sb", "favorites", sb_favorites)
+	cfg.set_value("sb", "recent", sb_recent)
+	cfg.set_value("sb", "filter", sb_filter)
+	cfg.set_value("sb", "mode", sb_mode)
+	cfg.set_value("sb", "volume_db", sb_volume_db)
+	cfg.set_value("sb", "bass_db", sb_bass_db)
+	cfg.set_value("sb", "pitch", sb_pitch)
+	cfg.set_value("sb", "loop", sb_loop)
+	cfg.save("user://soundboard.cfg")
+	option_current["sb_volume"] = "sb_volume:" + str(int(sb_volume_db))
+	option_current["sb_bass"] = "sb_bass:" + str(int(sb_bass_db))
+	option_current["sb_pitch"] = "sb_pitch:" + ("1" if sb_pitch == 1.0 else str(sb_pitch))
+
+
+func _setup_soundboard_buses() -> void:
+	# Dedicated buses so BASS EQ + master volume hit soundboard only,
+	# never voice/SFX. Remote bus carries sender's bass/volume.
+	for spec in [["ArksisSoundboard", false], ["ArksisSoundboardRemote", true]]:
+		var bus_name: String = spec[0]
+		var idx := AudioServer.get_bus_index(bus_name)
+		if idx < 0:
+			idx = AudioServer.bus_count
+			AudioServer.add_bus(idx)
+			AudioServer.set_bus_name(idx, bus_name)
+			AudioServer.set_bus_send(idx, "Master")
+		var fx: AudioEffectLowShelfFilter = null
+		for i in range(AudioServer.get_bus_effect_count(idx)):
+			if AudioServer.get_bus_effect(idx, i) is AudioEffectLowShelfFilter:
+				fx = AudioServer.get_bus_effect(idx, i)
+		if fx == null:
+			fx = AudioEffectLowShelfFilter.new()
+			fx.cutoff_hz = 180.0
+			fx.resonance = 0.7
+			AudioServer.add_bus_effect(idx, fx)
+		if bool(spec[1]):
+			sb_remote_bus_idx = idx
+			sb_remote_bass_effect = fx
+		else:
+			sb_bus_idx = idx
+			sb_bass_effect = fx
+	_sb_apply_bus()
+
+
+func _sb_apply_bus() -> void:
+	if sb_bus_idx >= 0:
+		AudioServer.set_bus_volume_db(sb_bus_idx, sb_volume_db)
+		AudioServer.set_bus_mute(sb_bus_idx, false)
+	if sb_bass_effect != null:
+		sb_bass_effect.gain = db_to_linear(sb_bass_db)
+		sb_bass_effect.cutoff_hz = 180.0
+
+
+func _sb_category(fname: String) -> String:
+	var base := fname.get_basename().to_lower()
+	for sep in ["_", "-", " "]:
+		var at := base.find(sep)
+		if at > 0:
+			return base.substr(0, at)
+	return "misc"
+
+
+func _sb_row_label(key: String, fallback: String) -> String:
+	if key == "sb_filter:cycle":
+		return "Filter: " + _sb_filter_name() + " (tap)"
+	if key.begins_with("sb_volume:"):
+		return "Sound Volume %+ddB" % int(float(key.substr(10)))
+	if key.begins_with("sb_bass:"):
+		return "BASS %+ddB%s" % [int(float(key.substr(8))), " BOOST" if float(key.substr(8)) >= 12.0 else ""]
+	if not key.begins_with("__") and key.get_extension().to_lower() in ["mp3", "wav", "ogg"]:
+		var star := "★ " if key.get_file().to_lower() in sb_favorites else ""
+		var play := "▶ " if _sb_is_playing(key) else ""
+		return play + star + fallback
+	return fallback
+
+
+func _sb_filter_name() -> String:
+	if sb_filter == "all":
+		return "All (%d)" % sb_sounds.size()
+	if sb_filter == "favorites":
+		return "Favorites"
+	if sb_filter == "recent":
+		return "Recent"
+	if sb_filter.begins_with("cat:"):
+		return sb_filter.substr(4).capitalize()
+	return "All"
+
+
+func _sb_cycle_filter() -> void:
+	var options: Array[String] = ["all", "favorites", "recent"]
+	var cats: Array[String] = []
+	for e in sb_sounds:
+		var c := "cat:" + String(e["cat"])
+		if c not in cats:
+			cats.append(c)
+	cats.sort()
+	options.append_array(cats)
+	var at := options.find(sb_filter)
+	sb_filter = options[(at + 1) % options.size()]
+	_save_soundboard_cfg()
+	_rebuild_custom_pages()
+	menu_page = 0
+	_mp_show_message("Sound filter: " + _sb_filter_name(), 3.0)
+
+
+func _sb_is_playing(path: String) -> bool:
+	return sb_now_path == path and sb_now_player != null and sb_now_player.playing
+
+
+func _sb_check_now() -> void:
+	if sb_now_name != "" and (sb_now_player == null or not sb_now_player.playing):
+		sb_now_name = ""
+		sb_now_path = ""
+		sb_now_player = null
+
+
+func _sb_stop_all(sync: bool) -> void:
+	for pl in audio_players:
+		if String(pl.get_meta("sound_key", "")).begins_with("custom:"):
+			pl.stop()
+	for sp in spatial_audio_players:
+		if String(sp.get_meta("sound_key", "")).begins_with("custom:"):
+			sp.stop()
+	sb_now_name = ""
+	sb_now_path = ""
+	sb_now_player = null
+	if sync and mp_active:
+		_rpc_stop_all_sounds.rpc()
+	_mp_show_message("All sounds stopped", 3.0)
+	_refresh_menu()
+	_update_hud()
+
+
+func _sb_toggle_favorite(path: String) -> void:
+	var fname := path.get_file().to_lower()
+	if fname in sb_favorites:
+		sb_favorites.erase(fname)
+		_mp_show_message("Unstarred: " + path.get_file(), 3.0)
+	else:
+		sb_favorites.push_front(fname)
+		_mp_show_message("★ Favorite: " + path.get_file(), 3.0)
+	_save_soundboard_cfg()
+	_rebuild_custom_pages()
+	_refresh_menu()
+
+
+func _sb_set_stream_loop(stream: AudioStream, loop_on: bool) -> void:
+	if stream is AudioStreamWAV:
+		var w := stream as AudioStreamWAV
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD if loop_on else AudioStreamWAV.LOOP_DISABLED
+		w.loop_begin = 0
+		w.loop_end = int(w.get_length() * w.mix_rate)
+	elif stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = loop_on
+	elif stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = loop_on
+
+
+func _sb_normalize_db(stream: AudioStream) -> float:
+	# WAV: measure peak, lift quiet files (cap +12dB, target -1dB).
+	# MP3/OGG have no cheap peak scan; base level already loud.
+	if not (stream is AudioStreamWAV):
+		return 0.0
+	var w := stream as AudioStreamWAV
+	var peak := 0.0
+	var step := maxi(1, w.data.size() / 200000)
+	if w.format == AudioStreamWAV.FORMAT_16_BITS:
+		for i in range(0, w.data.size() - 1, 2 * step):
+			peak = maxf(peak, absf(float(w.data.decode_s16(i)) / 32767.0))
+	elif w.format == AudioStreamWAV.FORMAT_8_BITS:
+		for i in range(0, w.data.size(), step):
+			peak = maxf(peak, absf((float(w.data[i]) - 128.0) / 128.0))
+	if peak <= 0.01 or peak >= 0.89:
+		return 0.0
+	return clampf(20.0 * log(0.89 / peak) / log(10.0), 0.0, 12.0)
+
+
+func _sb_scan_dir(dir_path: String, rel: String, depth: int, found: Array, seen: Dictionary) -> void:
+	if depth > 3 or found.size() >= 300:
+		return
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var fname := dir.get_next()
+	while fname != "":
+		if fname.begins_with("."):
 			fname = dir.get_next()
-		dir.list_dir_end()
-	found.sort_custom(func(a: Array, b: Array) -> bool: return String(a[1]) < String(b[1]))
-	# Rebuild custom pages at the end of the menu.
+			continue
+		var full := dir_path + "/" + fname
+		if dir.current_is_dir():
+			_sb_scan_dir(full, rel + fname + "/", depth + 1, found, seen)
+		else:
+			var ext := fname.get_extension().to_lower()
+			if ext in ["wav", "mp3", "ogg"] and not seen.has(full.to_lower()):
+				var f := FileAccess.open(full, FileAccess.READ)
+				var size := f.get_length() if f != null else 0
+				if f != null:
+					f.close()
+				if size >= 200 and size <= 60 * 1024 * 1024:
+					seen[full.to_lower()] = true
+					found.append({"path": full, "name": fname,
+						"rel": rel + fname, "cat": _sb_category(fname)})
+		fname = dir.get_next()
+	dir.list_dir_end()
+
+
+func _rebuild_custom_pages() -> void:
 	var kept: Array = []
 	for page in all_pages:
 		if page["type"] != "custom_sounds":
 			kept.append(page)
 	all_pages = kept
-	if found.is_empty():
+	var shown: Array = []
+	if sb_filter == "favorites":
+		for e in sb_sounds:
+			if String(e["name"]).to_lower() in sb_favorites:
+				shown.append(e)
+	elif sb_filter == "recent":
+		for fname in sb_recent:
+			for e in sb_sounds:
+				if String(e["name"]).to_lower() == fname:
+					shown.append(e)
+					break
+	elif sb_filter.begins_with("cat:"):
+		for e in sb_sounds:
+			if String(e["cat"]) == sb_filter.substr(4):
+				shown.append(e)
+	else:
+		shown = sb_sounds.duplicate()
+		shown.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var af := String(a["name"]).to_lower() in sb_favorites
+			var bf := String(b["name"]).to_lower() in sb_favorites
+			if af != bf:
+				return af
+			return String(a["rel"]).to_lower() < String(b["rel"]).to_lower())
+	if sb_sounds.is_empty():
 		all_pages.append({"title": "SOUNDBOARD", "cat": "SOUNDBOARD", "type": "custom_sounds", "items": [
-			["__none1__", "No custom sounds"],
-			["__none2__", "Put .mp3/.wav in"],
+			["__none1__", "No custom sounds yet"],
+			["__none2__", "Put .mp3/.wav/.ogg in"],
 			["__none3__", "Download/ArksisSounds"],
+			["__none4__", "Subfolders OK, then Rescan"],
+		]})
+	elif shown.is_empty():
+		all_pages.append({"title": "SOUNDBOARD", "cat": "SOUNDBOARD", "type": "custom_sounds", "items": [
+			["__none1__", "Nothing in " + _sb_filter_name()],
+			["__none2__", "Tap Filter to change"],
+			["__none3__", "%d sounds total" % sb_sounds.size()],
 		]})
 	else:
-		var page_num := 1
 		var i := 0
-		while i < found.size():
+		while i < shown.size():
 			var items: Array = []
 			for j in range(ROWS_PER_PAGE):
-				if i + j < found.size():
-					items.append(found[i + j])
+				if i + j < shown.size():
+					var e: Dictionary = shown[i + j]
+					var label := String(e["name"]).get_basename()
+					if label.length() > 20:
+						label = label.substr(0, 20)
+					items.append([String(e["path"]), label])
 			all_pages.append({"title": "SOUNDBOARD", "cat": "SOUNDBOARD",
 				"type": "custom_sounds", "items": items})
-			page_num += 1
 			i += ROWS_PER_PAGE
 	menu_page = clampi(menu_page, 0, maxi(_visible_pages().size() - 1, 0))
-	print("Custom sounds found: %d" % found.size())
 
 
-func _play_custom_sound(path: String, from_network: bool = false) -> void:
+func _rescan_custom_sounds() -> void:
+	# 6.2: recursive (subfolders), no whole-Download scan = faster.
+	# Custom only: user://sounds + Download/ArksisSounds.
+	DirAccess.make_dir_recursive_absolute("user://sounds")
+	var found: Array = []
+	var seen: Dictionary = {}
+	_sb_scan_dir("user://sounds", "", 0, found, seen)
+	_sb_scan_dir("/sdcard/Download/ArksisSounds", "", 0, found, seen)
+	sb_sounds = found
+	# Drop cached streams whose file vanished/changed name set.
+	var alive: Dictionary = {}
+	for e in sb_sounds:
+		alive[String(e["path"])] = true
+	for k in custom_sound_cache.keys():
+		if not alive.has(k):
+			custom_sound_cache.erase(k)
+	_rebuild_custom_pages()
+	print("Custom sounds found: %d (filter %s)" % [sb_sounds.size(), sb_filter])
+
+
+func _play_custom_sound(path: String, from_network: bool = false, net_vol: float = 0.0, net_bass: float = 0.0, net_pitch: float = 1.0, net_loop: bool = false) -> void:
 	if path.begins_with("__"):
 		return
+	if not from_network and sb_mode == "fav":
+		_sb_toggle_favorite(path)
+		return
+	if not FileAccess.file_exists(path):
+		_mp_show_message("Missing file: " + path.get_file() + " - Rescan Sounds", 5.0)
+		_play_sound("banana_ding", true)
+		return
+	# Press again = stop (synced).
+	if _stop_sound_key("custom:" + path.get_file()):
+		if sb_now_path == path:
+			sb_now_name = ""
+			sb_now_path = ""
+			sb_now_player = null
+		if mp_active and not from_network:
+			_rpc_stop_sound.rpc("custom:" + path.get_file())
+		_mp_show_message("Stopped: " + path.get_file())
+		_refresh_menu()
+		_update_hud()
+		return
 	if mp_active and not from_network:
-		# Only the file name travels; friends hear it if they have a
-		# file with the same name, otherwise they hear a ding.
-		_rpc_play_custom_sound.rpc(path.get_file(), camera.global_position)
+		# Filename + playback state travel; friend needs same filename.
+		_rpc_play_custom_sound.rpc(path.get_file(), camera.global_position,
+			sb_volume_db, sb_bass_db, sb_pitch, sb_loop)
 	var stream: AudioStream = custom_sound_cache.get(path, null)
 	if stream == null:
 		match path.get_extension().to_lower():
@@ -6491,19 +6864,25 @@ func _play_custom_sound(path: String, from_network: bool = false) -> void:
 				stream = AudioStreamMP3.load_from_file(path)
 			"ogg":
 				stream = AudioStreamOggVorbis.load_from_file(path)
-		if stream == null:
+		if stream == null or stream.get_length() <= 0.0:
 			print("Could not load custom sound: " + path)
-			_mp_show_message("Could not play " + path.get_file() + " - try .mp3/.wav", 5.0)
+			custom_sound_cache.erase(path)
+			_mp_show_message("Could not play " + path.get_file() + " - try .mp3/.wav/.ogg", 5.0)
 			_play_sound("banana_ding", true)
 			return
 		custom_sound_cache[path] = stream
-	if _stop_sound_key("custom:" + path.get_file()):
-		if mp_active and not from_network:
-			_rpc_stop_sound.rpc("custom:" + path.get_file())
-		_mp_show_message("Stopped: " + path.get_file())
-		return
+	var use_loop := net_loop if from_network else sb_loop
+	_sb_set_stream_loop(stream, use_loop)
 	if not from_network:
 		_quest_stat("sounds", 1)
+		var fname := path.get_file().to_lower()
+		sb_recent.erase(fname)
+		sb_recent.push_front(fname)
+		while sb_recent.size() > 16:
+			sb_recent.pop_back()
+		_save_soundboard_cfg()
+		if sb_filter == "recent":
+			_rebuild_custom_pages()
 	var player: AudioStreamPlayer = null
 	for cand in audio_players:
 		if not cand.playing:
@@ -6513,9 +6892,29 @@ func _play_custom_sound(path: String, from_network: bool = false) -> void:
 		player = audio_players[audio_index]
 		audio_index = (audio_index + 1) % audio_players.size()
 	player.stream = stream
-	player.volume_db = -2.0
+	# Master volume+bass live on the bus; per-play = base+normalize.
+	# Remote: sender volume/bass go on the remote bus instead.
+	if from_network:
+		player.bus = "ArksisSoundboardRemote"
+		if sb_remote_bus_idx >= 0:
+			AudioServer.set_bus_volume_db(sb_remote_bus_idx, clampf(net_vol, -24.0, 6.0))
+		if sb_remote_bass_effect != null:
+			sb_remote_bass_effect.gain = db_to_linear(clampf(net_bass, -12.0, 12.0))
+		player.pitch_scale = clampf(net_pitch, 0.5, 2.0)
+	else:
+		player.bus = "ArksisSoundboard"
+		_sb_apply_bus()
+		player.pitch_scale = sb_pitch
+	player.volume_db = -2.0 + _sb_normalize_db(stream)
 	player.set_meta("sound_key", "custom:" + path.get_file())
 	player.play()
+	if not from_network:
+		sb_now_name = path.get_file().get_basename()
+		sb_now_path = path
+		sb_now_player = player
+		_mp_show_message("♪ " + sb_now_name + "  Vol %+ddB Bass %+ddB" % [int(sb_volume_db), int(sb_bass_db)], 4.0)
+	_refresh_menu()
+	_update_hud()
 
 
 func _make_wav(samples: PackedFloat32Array) -> AudioStreamWAV:
@@ -7632,6 +8031,8 @@ func _mp_parse_test_args() -> void:
 				call_deferred("_v60_shots")
 			"--v61-shots":
 				call_deferred("_v61_shots")
+			"--v62-shots":
+				call_deferred("_v62_shots")
 			"--mp-selftest":
 				mp_test_mode = true
 				mp_test_role = "selftest"
@@ -8507,17 +8908,19 @@ func _rpc_play_sound(_key: String, _pos: Vector3, _override_id: int = 0) -> void
 	pass # 4.5: built-in soundboard deleted; custom sounds sync by filename.
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_play_custom_sound(fname: String, pos: Vector3) -> void:
-	# Play our copy if we have a file with the same name, else a ding.
-	for page in all_pages:
-		if page["type"] != "custom_sounds":
-			continue
-		for item in page["items"]:
-			if String(item[0]).get_file().to_lower() == fname.to_lower() \
-					and not String(item[0]).begins_with("__"):
-				_play_custom_sound(String(item[0]), true)
-				return
+func _rpc_play_custom_sound(fname: String, pos: Vector3, vol: float = 0.0, bass: float = 0.0, pitch: float = 1.0, loop_on: bool = false) -> void:
+	# Play our copy if we have same filename, with sender vol/bass/pitch/loop.
+	for e in sb_sounds:
+		if String(e["name"]).to_lower() == fname.to_lower():
+			_play_custom_sound(String(e["path"]), true, vol, bass, pitch, loop_on)
+			return
+	_mp_show_message("Friend played " + fname + " (you don't have that file)", 4.0)
 	_mp_play_spatial("banana_ding", pos)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_stop_all_sounds() -> void:
+	_sb_stop_all(false)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -8790,11 +9193,14 @@ func _mp_selftest() -> void:
 				sb_items.append(String(item[0]))
 	var slot_count := 0
 	var rescan_count := 0
+	var sb_control_count := 0
 	for k in sb_items:
 		if k.begins_with("sound_slot:"):
 			slot_count += 1
 		elif k == "rescan_sounds":
 			rescan_count += 1
+		elif k.begins_with("sb_"):
+			sb_control_count += 1
 		elif k.begins_with("__none"):
 			pass
 		elif k.get_extension().to_lower() in ["mp3", "wav", "ogg"]:
@@ -8805,6 +9211,8 @@ func _mp_selftest() -> void:
 		failures.append("custom_slots_%d" % slot_count)
 	if rescan_count != 1:
 		failures.append("rescan_rows_%d" % rescan_count)
+	if sb_control_count != 25:
+		failures.append("sb_controls_%d" % sb_control_count)
 	for gone in ["ghost_scream", "warning_voice", "music_jungle", "monkey_scream", "daisy_bell", "rabbit_run", "snow_bells"]:
 		if sounds.has(gone):
 			failures.append("builtin_sound_remains_" + gone)
@@ -10050,6 +10458,83 @@ func _mp_selftest() -> void:
 		print("[V61] PASS recent+remembered-menu categories=9 floor_grid=%d/%d mode_cleanup zones=13" % [_near_platforms(Vector3(0, 0, 12)).size(), platforms.size()])
 	else:
 		failures.append_array(v61_fail)
+	# 6.2 SOUNDBOARD BETTER regression.
+	var v62_fail: Array[String] = []
+	var sb_saved := [sb_volume_db, sb_bass_db, sb_pitch, sb_loop, sb_filter, sb_mode]
+	DirAccess.make_dir_recursive_absolute("user://sounds/meme")
+	var quiet := _synth_notes([[110.0, 0.0, 1.5]], 1.8, "sine")
+	# make it quiet so normalize must lift it
+	var qdata := quiet.data
+	for i62 in range(qdata.size() / 2):
+		qdata.encode_s16(i62 * 2, int(qdata.decode_s16(i62 * 2) * 0.1))
+	quiet.data = qdata
+	quiet.save_to_wav("user://sounds/meme/meme_bass.wav")
+	_rescan_custom_sounds()
+	var found62 := false
+	for e62 in sb_sounds:
+		if String(e62["name"]) == "meme_bass.wav" and String(e62["cat"]) == "meme" and String(e62["rel"]).begins_with("meme/"):
+			found62 = true
+	if not found62:
+		v62_fail.append("v62_subfolder_scan")
+	if _sb_category("funny-cat.mp3") != "funny":
+		v62_fail.append("v62_category")
+	_apply_option("sb_volume:-12")
+	_apply_option("sb_bass:12")
+	_apply_option("sb_pitch:1.5")
+	_apply_option("sb_loop:on")
+	if sb_volume_db != -12.0 or sb_bass_db != 12.0 or sb_pitch != 1.5 or not sb_loop:
+		v62_fail.append("v62_values")
+	if sb_bus_idx < 0 or absf(AudioServer.get_bus_volume_db(sb_bus_idx) + 12.0) > 0.01:
+		v62_fail.append("v62_bus_volume")
+	if sb_bass_effect == null or absf(sb_bass_effect.gain - db_to_linear(12.0)) > 0.01 or sb_bass_effect.cutoff_hz != 180.0:
+		v62_fail.append("v62_bass_eq")
+	_apply_option("sb_bass:-12")
+	if sb_bass_effect == null or absf(sb_bass_effect.gain - db_to_linear(-12.0)) > 0.01:
+		v62_fail.append("v62_bass_cut")
+	_apply_option("sb_bass:6")
+	sb_favorites.erase("meme_bass.wav")
+	_sb_toggle_favorite("user://sounds/meme/meme_bass.wav")
+	if "meme_bass.wav" not in sb_favorites:
+		v62_fail.append("v62_favorite")
+	sb_filter = "favorites"
+	_rebuild_custom_pages()
+	var fav_shown := false
+	for page62 in all_pages:
+		if page62["type"] == "custom_sounds":
+			for item62 in page62["items"]:
+				if String(item62[0]).ends_with("meme_bass.wav"):
+					fav_shown = true
+	if not fav_shown:
+		v62_fail.append("v62_fav_filter")
+	sb_mode = "play"
+	_play_custom_sound("user://sounds/meme/meme_bass.wav")
+	if sb_now_name != "meme_bass" or sb_now_player == null or not sb_now_player.playing:
+		v62_fail.append("v62_now_playing")
+	elif sb_now_player.bus != "ArksisSoundboard" or absf(sb_now_player.pitch_scale - 1.5) > 0.01:
+		v62_fail.append("v62_player_bus_pitch")
+	var norm62 := _sb_normalize_db(custom_sound_cache.get("user://sounds/meme/meme_bass.wav", null))
+	if norm62 <= 0.0:
+		v62_fail.append("v62_normalize")
+	if "meme_bass.wav" not in sb_recent:
+		v62_fail.append("v62_recent")
+	_sb_stop_all(false)
+	if sb_now_name != "":
+		v62_fail.append("v62_stop_all")
+	_sb_toggle_favorite("user://sounds/meme/meme_bass.wav")
+	DirAccess.remove_absolute("user://sounds/meme/meme_bass.wav")
+	sb_volume_db = float(sb_saved[0])
+	sb_bass_db = float(sb_saved[1])
+	sb_pitch = float(sb_saved[2])
+	sb_loop = bool(sb_saved[3])
+	sb_filter = String(sb_saved[4])
+	sb_mode = String(sb_saved[5])
+	_sb_apply_bus()
+	_save_soundboard_cfg()
+	_rescan_custom_sounds()
+	if v62_fail.is_empty():
+		print("[V62] PASS soundboard subfolder+category+fav/filter+recent vol=-12..+6 bass=-12..+12@180Hz pitch loop stop-all now-playing normalize=%.1fdB controls=25" % norm62)
+	else:
+		failures.append_array(v62_fail)
 	if failures.is_empty():
 		print("[MPTEST] SELFTEST PASS host/avatar/transform/sound/tag/modgun/bangun/cleanup/roomcode")
 		get_tree().quit(0)
@@ -10782,11 +11267,11 @@ func _show_quest(qid: String) -> void:
 func _show_whats_new(part: String) -> void:
 	match part:
 		"1":
-			_mp_show_message("6.1: RECENT menu, menu remembers your page.", 7.0)
+			_mp_show_message("6.2 SOUNDBOARD: favorites, recent, filters, subfolders.", 7.0)
 		"2":
-			_mp_show_message("6.1: smoother hands, smarter bots, bug fixes.", 7.0)
+			_mp_show_message("6.2: VOLUME + BASS EQ + pitch + loop + STOP ALL.", 7.0)
 		_:
-			_mp_show_message("6.1: 13 maps, arms + hand tracking + Auto kept.", 7.0)
+			_mp_show_message("6.2: custom sounds only. Download/ArksisSounds + Rescan.", 7.0)
 
 
 # ---------------------------------------------------------- gamemodes
@@ -14054,4 +14539,61 @@ func _v61_shots() -> void:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png("/tmp/tags61_%s_shot.png" % String(spec[0]))
 		print("[SHOT] v61_%s zones=%d recent=%d" % [String(spec[0]), AREA_CENTERS.size(), menu_recent.size()])
+	get_tree().quit(0)
+
+
+func _v62_shots() -> void:
+	if desktop_help != null:
+		desktop_help.visible = false
+	if desktop_menu != null:
+		desktop_menu.visible = false
+	_set_gamemode("free_roam")
+	_apply_cosmetic("none")
+	shop_pet = "none"
+	shop_effect = "none"
+	_build_pet("none")
+	perf_mode = "medium"
+	_apply_perf_mode(false)
+	# Demo custom files (synthesized here, screenshot only).
+	DirAccess.make_dir_recursive_absolute("user://sounds/meme")
+	_synth_notes([[110.0, 0.0, 2.0]], 2.2, "sine").save_to_wav("user://sounds/meme/meme_bass.wav")
+	_synth_notes([[660.0, 0.0, 0.4], [880.0, 0.4, 0.4]], 1.0, "sine").save_to_wav("user://sounds/funny_boing.wav")
+	_synth_notes([[440.0, 0.0, 0.5]], 0.8, "square").save_to_wav("user://sounds/music_loop.wav")
+	sb_favorites = ["meme_bass.wav"]
+	sb_filter = "all"
+	sb_mode = "play"
+	sb_volume_db = 0.0
+	sb_bass_db = 12.0
+	sb_pitch = 1.0
+	sb_loop = true
+	_sb_apply_bus()
+	_rescan_custom_sounds()
+	_play_custom_sound("user://sounds/meme/meme_bass.wav")
+	rig.position = Vector3(0, 0, 18)
+	velocity = Vector3.ZERO
+	desktop_yaw = 0.0
+	desktop_pitch = -0.05
+	camera.position = Vector3(0, 1.7, 0)
+	left_hand.position = Vector3(-0.38, 0.85, -0.62)
+	right_hand.position = Vector3(0.38, 0.85, -0.62)
+	menu_cat = "SOUNDBOARD"
+	_set_menu_open(true)
+	menu_root.visible = true
+	if desktop_menu != null:
+		desktop_menu.visible = false
+	menu_root.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.85), Vector3(0, 1.5, 17.3))
+	for page_idx in [0, 1, 2]:
+		menu_page = page_idx
+		_refresh_menu()
+		_update_hud()
+		for i in range(34):
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png("/tmp/tags62_soundboard%d_shot.png" % page_idx)
+	# Custom list page = last soundboard page.
+	menu_page = _visible_pages().size() - 1
+	_refresh_menu()
+	for i in range(34):
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/tmp/tags62_custom_list_shot.png")
+	print("[V62SHOT] soundboard controls + custom list saved")
 	get_tree().quit(0)
