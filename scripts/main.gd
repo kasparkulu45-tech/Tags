@@ -1,5 +1,5 @@
 extends Node3D
-## Tags 6.0.0 QUALITY FOCUS (19->13 maps: removed Winter Festival, Desert Canyon, Candy Kingdom, Mushroom Grove, Rainbow Falls, Bamboo Temple; bots 38->26; spawn/forest polish, signpost readable) on 5.9.0 PERFORMANCE FIX 2 (tiered culling, spatial contact grid, bot/anim throttling, particle caps, Auto performance) on 5.8.0 ARMS FIX ONLY (analytic elbow IK no lag, shoulders on torso, wrist at cuff, thicker hand, remote arms same IK) on 5.7.0 PERFORMANCE FIX (distance culling, shadow cut, bot throttling, FPS + Performance Low/Med/High) on 5.6.0 HAND TRACKING (OpenXR tracked hands + pinch, controller fallback) on 5.5.0 EVERYTHING MAX AGAIN (Dino Valley + Robot Factory, Egg Hunt + Ring Rush) on 5.4.0 MAX EVERYTHING (Rainbow Falls + Bamboo Temple, Balloon Pop + Star Race) on 5.3.0 EVERYTHING MAX (Space Base + Mushroom Grove, Lava Floor + Treasure Hunt) on 5.2.0 ADD EVERYTHING QUICK MAX on 5.1.0 MAX EVERYTHING OUT on 5.0.0 PIRATE BAY + DESERT CANYON + CANDY KINGDOM on 4.9 GHOST MONKE CLONE (invisible player + visible decoy clone) on 4.8 PAINTBRAWL + WINTER FESTIVAL + GHOST BOSS on 4.7 MORE SHOP + CARNIVAL + SKY RUINS + COIN RUSH on 4.6 ROOM CODES (host code + join by code + LAN find) on 4.5 CUSTOM SOUNDS ONLY on 4.4 dark menu / 4.3 MAX QUALITY on 4.2 UNDERWATER DOME zone (concept B) on 4.1 ARMS FIX / 4.0 FRESH START: one big connected forest valley (~124m across),
+## Tags 6.1.0 EVERYTHING BETTER (no new maps: RECENT menu + remembered page, movement tracking guard/two-hand balance, bot home-clamp/stuck recovery, gamemode cleanup, floor grid) on 6.0.0 QUALITY FOCUS (19->13 maps: removed Winter Festival, Desert Canyon, Candy Kingdom, Mushroom Grove, Rainbow Falls, Bamboo Temple; bots 38->26; spawn/forest polish, signpost readable) on 5.9.0 PERFORMANCE FIX 2 (tiered culling, spatial contact grid, bot/anim throttling, particle caps, Auto performance) on 5.8.0 ARMS FIX ONLY (analytic elbow IK no lag, shoulders on torso, wrist at cuff, thicker hand, remote arms same IK) on 5.7.0 PERFORMANCE FIX (distance culling, shadow cut, bot throttling, FPS + Performance Low/Med/High) on 5.6.0 HAND TRACKING (OpenXR tracked hands + pinch, controller fallback) on 5.5.0 EVERYTHING MAX AGAIN (Dino Valley + Robot Factory, Egg Hunt + Ring Rush) on 5.4.0 MAX EVERYTHING (Rainbow Falls + Bamboo Temple, Balloon Pop + Star Race) on 5.3.0 EVERYTHING MAX (Space Base + Mushroom Grove, Lava Floor + Treasure Hunt) on 5.2.0 ADD EVERYTHING QUICK MAX on 5.1.0 MAX EVERYTHING OUT on 5.0.0 PIRATE BAY + DESERT CANYON + CANDY KINGDOM on 4.9 GHOST MONKE CLONE (invisible player + visible decoy clone) on 4.8 PAINTBRAWL + WINTER FESTIVAL + GHOST BOSS on 4.7 MORE SHOP + CARNIVAL + SKY RUINS + COIN RUSH on 4.6 ROOM CODES (host code + join by code + LAN find) on 4.5 CUSTOM SOUNDS ONLY on 4.4 dark menu / 4.3 MAX QUALITY on 4.2 UNDERWATER DOME zone (concept B) on 4.1 ARMS FIX / 4.0 FRESH START: one big connected forest valley (~124m across),
 ## arms/hands rebuilt from zero, zones joined by ground/paths/bridges.
 ## Tags 3.2.0 - ARKSIS legit template integrated: 1000+ working menu items
 ## (RGB presets, sound slots, practice drills/quests, finer levels) in the APK.
@@ -274,6 +274,8 @@ var menu_page_btns: Array[Dictionary] = []
 var menu_hovered_action: String = ""
 var menu_toggle_ready_at: float = 0.0
 var menu_click_ready_at: float = 0.0
+var menu_recent: Array[String] = [] # 6.1 last-used actions, persisted
+var menu_item_index: Dictionary = {} # key -> [label,type,cat]
 var hud_text_cache: String = ""
 var hud_label: Label3D
 var arm_l: MeshInstance3D
@@ -793,7 +795,7 @@ var ring_nodes: Array = []
 var ring_next: int = 0
 
 
-const CATEGORY_ORDER: Array = ["PLAYER", "ROOM", "FUN / GUNS", "VISUAL", "QUESTS", "SHOP", "SOUNDBOARD", "SETTINGS"]
+const CATEGORY_ORDER: Array = ["RECENT", "PLAYER", "ROOM", "FUN / GUNS", "VISUAL", "QUESTS", "SHOP", "SOUNDBOARD", "SETTINGS"]
 
 
 func _category_for(key: String, page_type: String) -> String:
@@ -973,9 +975,9 @@ func _build_category_pages() -> Array:
 		["perf:high", "Performance: High (pretty)"],
 		["fps:on", "FPS Counter: On"],
 		["fps:off", "FPS Counter: Off"],
-		["whatsnew:1", "What's New 6.0 (1/3)"],
-		["whatsnew:2", "What's New 6.0 (2/3)"],
-		["whatsnew:3", "What's New 6.0 (3/3)"],
+		["whatsnew:1", "What's New 6.1 (1/3)"],
+		["whatsnew:2", "What's New 6.1 (2/3)"],
+		["whatsnew:3", "What's New 6.1 (3/3)"],
 	])
 	if not grouped.has("QUESTS|options"):
 		grouped["QUESTS|options"] = []
@@ -1040,6 +1042,8 @@ func _build_category_pages() -> Array:
 		grouped["SHOP|options"].append([entry[0], entry[1]])
 	var pages: Array = []
 	for cat in CATEGORY_ORDER:
+		if cat == "RECENT":
+			continue # dynamic, built in _visible_pages
 		for page_type in ["mods", "mp", "options", "sounds"]:
 			var gkey: String = cat + "|" + page_type
 			if not grouped.has(gkey):
@@ -1053,17 +1057,68 @@ func _build_category_pages() -> Array:
 	return pages
 
 
+func _menu_counts() -> Dictionary:
+	var counts := {}
+	for page in all_pages:
+		var c := String(page.get("cat", ""))
+		counts[c] = int(counts.get(c, 0)) + (page["items"] as Array).size()
+	counts["RECENT"] = menu_recent.size()
+	return counts
+
+
 func _visible_pages() -> Array:
 	if menu_cat == "":
+		var counts := _menu_counts()
 		var items: Array = []
 		for cat in CATEGORY_ORDER:
-			items.append([cat, cat])
-		return [{"title": "CATEGORIES", "cat": "", "type": "categories", "items": items}]
+			items.append([cat, "%s  (%d)" % [cat, int(counts.get(cat, 0))]])
+		# 9 categories, 8 rows: RECENT..SOUNDBOARD page 1, SETTINGS page 2.
+		var pages: Array = []
+		var i := 0
+		while i < items.size():
+			pages.append({"title": "CATEGORIES", "cat": "", "type": "categories",
+				"items": items.slice(i, mini(i + ROWS_PER_PAGE, items.size()))})
+			i += ROWS_PER_PAGE
+		return pages
+	if menu_cat == "RECENT":
+		if menu_recent.is_empty():
+			return [{"title": "RECENT", "cat": "RECENT", "type": "options",
+				"items": [["whatsnew:1", "Nothing yet - use any mod!"]]}]
+		var rpages: Array = []
+		var by_type := {}
+		for action in menu_recent:
+			var key := action.substr(action.find(":") + 1)
+			var info: Array = menu_item_index.get(key, [key, "options"])
+			var t := String(info[1])
+			if not by_type.has(t):
+				by_type[t] = []
+			(by_type[t] as Array).append([key, String(info[0])])
+		for t in by_type:
+			var items2: Array = by_type[t]
+			var j := 0
+			while j < items2.size():
+				rpages.append({"title": "RECENT", "cat": "RECENT", "type": t,
+					"items": items2.slice(j, mini(j + ROWS_PER_PAGE, items2.size()))})
+				j += ROWS_PER_PAGE
+		return rpages
 	var out: Array = []
 	for page in all_pages:
 		if page.get("cat", "") == menu_cat:
 			out.append(page)
 	return out
+
+
+func _menu_remember(action: String) -> void:
+	# Only real usable rows; navigation/keypad never pollute RECENT.
+	if not (action.begins_with("mod:") or action.begins_with("opt:") or action.begins_with("mp:")):
+		return
+	menu_recent.erase(action)
+	menu_recent.push_front(action)
+	while menu_recent.size() > 16:
+		menu_recent.pop_back()
+	var cfg := ConfigFile.new()
+	cfg.set_value("menu", "recent", menu_recent)
+	cfg.save("user://menu_recent.cfg")
 
 
 func _current_page() -> Dictionary:
@@ -1075,6 +1130,16 @@ func _current_page() -> Dictionary:
 func _ready() -> void:
 	rng.randomize()
 	all_pages = _build_category_pages()
+	for page in all_pages:
+		for item in page["items"]:
+			menu_item_index[String(item[0])] = [String(item[1]), String(page["type"])]
+	var mcfg := ConfigFile.new()
+	if mcfg.load("user://menu_recent.cfg") == OK:
+		for a in mcfg.get_value("menu", "recent", []):
+			var act := String(a)
+			var k := act.substr(act.find(":") + 1)
+			if menu_item_index.has(k) and act not in menu_recent:
+				menu_recent.append(act)
 	for page in PAGES:
 		if page["type"] == "mods":
 			for item in page["items"]:
@@ -3056,7 +3121,7 @@ func _build_menu() -> void:
 func _refresh_menu() -> void:
 	var page: Dictionary = _current_page()
 	menu_title_label.text = "ARKSIS MENU"
-	menu_page_label.text = "Pick a category" if menu_cat == "" else \
+	menu_page_label.text = ("Categories  %d/%d" % [menu_page + 1, _visible_pages().size()]) if menu_cat == "" else \
 		("%s %d/%d C:%d" % [menu_cat, menu_page + 1, _visible_pages().size(), arksis_coins] \
 		if menu_cat == "SHOP" else "%s  %d / %d" % [menu_cat, menu_page + 1, _visible_pages().size()])
 	if menu_hint_label != null:
@@ -3077,8 +3142,9 @@ func _refresh_menu() -> void:
 				(_shop_row_label(key, items[i][1]) if key.begins_with("shop_") else \
 				(_quest_row_label(key) if key.begins_with("quest:") else \
 				(("Ban Time: " + _ban_time_text()) if key == "ban_time" else items[i][1])))
-			if lab.text.length() > 21:
-				lab.text = lab.text.substr(0, 20) + ".."
+			lab.pixel_size = 0.00082 if lab.text.length() <= 21 else (0.00070 if lab.text.length() <= 27 else 0.00060)
+			if lab.text.length() > 32:
+				lab.text = lab.text.substr(0, 31) + ".."
 			btn.visible = true
 			lab.visible = true
 			state.visible = true
@@ -3140,6 +3206,7 @@ func _refresh_menu() -> void:
 
 
 func _menu_action(action: String) -> void:
+	_menu_remember(action)
 	_play_sound("menu_click")
 	menu_press_action = action
 	menu_press_until = _now_sec() + 0.18
@@ -3270,6 +3337,7 @@ func _set_gamemode(mode: String) -> void:
 		"ring_rush":
 			time_left = 180.0
 			_start_ring_rush()
+	# 6.1 full cleanup: no leftover mode objects/state between modes.
 	if mode != "coin_rush":
 		for cn in coin_rush_nodes:
 			(cn["node"] as Node3D).visible = false
@@ -3295,6 +3363,19 @@ func _set_gamemode(mode: String) -> void:
 	if mode != "ring_rush":
 		for rn in ring_nodes:
 			(rn["node"] as Node3D).visible = false
+	if mode != "infection":
+		player_infected = false
+		for b in bots:
+			b["infected"] = false
+	if mode != "hide_seek":
+		for b in bots:
+			if b.get("hiding", false):
+				b["hiding"] = false
+				(b["node"] as Node3D).scale = Vector3.ONE
+				(b["label"] as Label3D).visible = false
+	if mode != "ghost_chase" and ghost_event_active:
+		_end_ghost_event(false)
+	have_prev_hands = false # teleport in _restart: no fake hand push
 	_apply_mods()
 	_refresh_leaderboard()
 	_update_hud()
@@ -4684,9 +4765,7 @@ func _update_menu_transform(delta: float) -> void:
 
 
 func _set_menu_open(open: bool) -> void:
-	if open:
-		menu_cat = ""
-		menu_page = 0
+	# 6.1: reopen where you left off (BACK goes to categories).
 	menu_open = open
 	# 2.1: exactly one menu - wrist panel in VR, desktop panel on desktop.
 	menu_root.visible = open and xr_active
@@ -5211,7 +5290,11 @@ func _restart() -> void:
 	for b in bananas:
 		b["taken"] = false
 		(b["node"] as Node3D).visible = true
+	player_infected = false
 	for b in bots:
+		b["infected"] = false
+		b["hiding"] = false
+		b["stuck_t"] = 0.0
 		b["banned_timer"] = 0.0
 		_clear_bot_mods(b)
 		_set_bot_body_visible(b, true)
@@ -5463,6 +5546,18 @@ func _build_contact_grid() -> void:
 		(trunk_grid[key2] as Array).append(trunk)
 
 
+func _near_platforms(pos: Vector3) -> Array:
+	if contact_grid.is_empty():
+		return platforms
+	var out: Array = contact_always.duplicate()
+	var cx := int(floor(pos.x / 8.0))
+	var cz := int(floor(pos.z / 8.0))
+	for gx in range(cx - 1, cx + 2):
+		for gz in range(cz - 1, cz + 2):
+			out.append_array(contact_grid.get(Vector2i(gx, gz), []))
+	return out
+
+
 func _hand_contact_y(pos: Vector3) -> float:
 	# Surface height the hand is touching, or -999 for no contact.
 	# Ground, platform tops/sides (decks, bridges, steps, stump, slide),
@@ -5577,6 +5672,14 @@ func _update_player(delta: float) -> void:
 		if have_prev_hands:
 			var raw_left: Vector3 = (left_local - prev_left_local) / delta
 			var raw_right: Vector3 = (right_local - prev_right_local) / delta
+			# 6.1 tracking-loss guard: a hand that teleports >0.35m in
+			# one frame is re-acquiring, not pushing - no fake launch.
+			if (left_local - prev_left_local).length() > 0.35:
+				raw_left = Vector3.ZERO
+				smooth_left_vel = Vector3.ZERO
+			if (right_local - prev_right_local).length() > 0.35:
+				raw_right = Vector3.ZERO
+				smooth_right_vel = Vector3.ZERO
 			if raw_left.length() > 6.0:
 				raw_left = raw_left.normalized() * 6.0
 			if raw_right.length() > 6.0:
@@ -5590,6 +5693,7 @@ func _update_player(delta: float) -> void:
 				[smooth_left_vel, left_contact_y, grip_left or left_hand.get_float("grip") > 0.55],
 				[smooth_right_vel, right_contact_y, grip_right or right_hand.get_float("grip") > 0.55],
 			]
+			var both_contact := left_contact_y > -100.0 and right_contact_y > -100.0
 			for entry in hands:
 				var hand_vel: Vector3 = entry[0]
 				if hand_vel.length() < 0.03:
@@ -5601,8 +5705,12 @@ func _update_player(delta: float) -> void:
 					var push := -hand_vel
 					var horiz := Vector3(push.x, 0.0, push.z)
 					if horiz.length() > 0.08:
-						velocity += horiz * 19.0 * speed_mult * delta # 5.5 stronger push
-					else:
+						# Soft ramp + two hands share (not double) power:
+						# gorilla feel, no sudden launch from jitter.
+						var ramp := clampf((horiz.length() - 0.08) / 0.55, 0.25, 1.0)
+						var share := 0.72 if both_contact else 1.0
+						velocity += horiz * 19.0 * ramp * share * speed_mult * delta
+					elif not both_contact:
 						# Planted, still hand acts as a brake/anchor.
 						var brake := clampf(6.0 * delta, 0.0, 1.0)
 						velocity.x = lerpf(velocity.x, 0.0, brake)
@@ -5666,8 +5774,8 @@ func _update_player(delta: float) -> void:
 	if (mods["wall_climb"] or mods.get("wall_run", false)) and not grounded and (grip_left or grip_right or mods.get("wall_run", false)):
 		var near_wall := Vector2(rig.position.x, rig.position.z).length() > AREA_RADIUS - 3.5
 		if not near_wall:
-			for p in platforms:
-				var grown := p.grow(1.1)
+			for p in _near_platforms(rig.position):
+				var grown: AABB = (p as AABB).grow(1.1)
 				if grown.has_point(rig.position + Vector3(0, 0.8, 0)):
 					near_wall = true
 					break
@@ -5695,11 +5803,14 @@ func _update_player(delta: float) -> void:
 
 	var floor_y := 0.0
 	var body := _player_body_pos()
-	for p in platforms:
+	var prev_feet := rig.position.y + body_drop - velocity.y * delta
+	for p in _near_platforms(body):
 		if body.x >= p.position.x and body.x <= p.position.x + p.size.x \
 				and body.z >= p.position.z and body.z <= p.position.z + p.size.z:
-			var top := p.position.y + p.size.y
-			if rig.position.y + body_drop >= top - 0.45 and top > floor_y:
+			var top: float = p.position.y + p.size.y
+			# Land/step-up only from above (0.45 step), never snap up
+			# through a tall platform side.
+			if prev_feet >= top - 0.45 and rig.position.y + body_drop >= top - 0.45 and top > floor_y:
 				floor_y = top
 	var cone_floor := _cone_floor_y(body)
 	if cone_floor > floor_y and rig.position.y + body_drop >= cone_floor - 0.45:
@@ -5921,6 +6032,25 @@ func _update_bots(delta: float) -> void:
 					dir = (dir + perp * sin(elapsed * 3.1 + float(b["bob"])) * 0.38).normalized()
 				var ease := clampf(to_target.length() / 2.5, 0.45, 1.0) # 4.3 no overshoot jitter
 				node.position += dir * float(b["speed"]) * speed_mult * float(b["mod_speed"]) * ease * delta
+				# 6.1: stay in home zone (except infection chase), never
+				# camp the spawn clearing, recover if stuck on a prop.
+				if gamemode != "infection":
+					var hc2: Vector3 = AREA_CENTERS[String(b.get("area", "forest"))]
+					var flat2 := Vector2(node.position.x - hc2.x, node.position.z - hc2.z)
+					if flat2.length() > 24.0:
+						flat2 = flat2.normalized() * 24.0
+						node.position.x = hc2.x + flat2.x
+						node.position.z = hc2.z + flat2.y
+						b["target"] = _bot_home_pos(b)
+				if _in_spawn_clearing(node.position):
+					b["target"] = _bot_home_pos(b, 12.0, 20.0)
+				var moved := node.position.distance_to(b.get("last_pos", node.position))
+				b["stuck_t"] = float(b.get("stuck_t", 0.0)) + (delta if moved < 0.004 else -delta * 3.0)
+				b["stuck_t"] = clampf(float(b["stuck_t"]), 0.0, 3.0)
+				b["last_pos"] = node.position
+				if float(b["stuck_t"]) >= 2.5:
+					b["stuck_t"] = 0.0
+					b["target"] = _bot_home_pos(b, 10.0, 20.0)
 				node.rotation.y = lerp_angle(node.rotation.y, atan2(dir.x, dir.z) + PI, 1.0 - exp(-5.0 * delta))
 			b["bob"] = float(b["bob"]) + delta * 7.0 * speed_mult * clampf(float(b["speed"]) / 2.2, 0.75, 1.45) # 5.1
 		var swing := sin(float(b["bob"])) * 0.65
@@ -5931,7 +6061,7 @@ func _update_bots(delta: float) -> void:
 			if "float" in (b["mod_effects"] as Array):
 				node.position.y += 1.25 + sin(elapsed * 2.0 + float(b["bob"])) * 0.2
 		if "rainbow" in (b["mod_effects"] as Array) and not mods["rainbow_bots"]:
-			var rc := Color.from_hsv(fmod(elapsed * 0.5 + float(bots.find(b)) * 0.17, 1.0), 0.8, 0.95)
+			var rc := Color.from_hsv(fmod(elapsed * 0.5 + float(bi) * 0.17, 1.0), 0.8, 0.95)
 			for entry in b["mats"]:
 				(entry["mat"] as StandardMaterial3D).albedo_color = rc
 		if "trails" in (b["mod_effects"] as Array):
@@ -5945,7 +6075,7 @@ func _update_bots(delta: float) -> void:
 				pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 				trail_nodes.append({"node": puff, "life": 0.5})
 		if mods["rainbow_bots"]:
-			var c := Color.from_hsv(fmod(elapsed * 0.25 + float(bots.find(b)) * 0.13, 1.0), 0.75, 0.95)
+			var c := Color.from_hsv(fmod(elapsed * 0.25 + float(bi) * 0.13, 1.0), 0.75, 0.95)
 			for entry in b["mats"]:
 				(entry["mat"] as StandardMaterial3D).albedo_color = c
 		if gamemode == "infection" and not game_over:
@@ -7500,6 +7630,8 @@ func _mp_parse_test_args() -> void:
 				call_deferred("_v59_shots")
 			"--v60-shots":
 				call_deferred("_v60_shots")
+			"--v61-shots":
+				call_deferred("_v61_shots")
 			"--mp-selftest":
 				mp_test_mode = true
 				mp_test_role = "selftest"
@@ -8931,7 +9063,7 @@ func _mp_selftest() -> void:
 	if seen.size() < 1000:
 		failures.append("items_%d" % seen.size())
 	for cat in CATEGORY_ORDER:
-		if int(cat_counts.get(cat, 0)) == 0:
+		if cat != "RECENT" and int(cat_counts.get(cat, 0)) == 0: # RECENT is dynamic
 			failures.append("empty_category_" + cat)
 	if failures.is_empty():
 		var parts: Array[String] = []
@@ -9872,6 +10004,52 @@ func _mp_selftest() -> void:
 		print("[V60] PASS zones=13 removed=6 bots=26 active=13 ziplines=%d total_items=%d" % [ziplines.size(), all59.size()])
 	else:
 		failures.append_array(v60_fail)
+	# 6.1 EVERYTHING BETTER regression.
+	var v61_fail: Array[String] = []
+	menu_recent.clear()
+	_menu_remember("mod:fly")
+	_menu_remember("opt:map:pirate")
+	_menu_remember("mod:fly") # dedupe + move to front
+	_menu_remember("next") # navigation ignored
+	if menu_recent != ["mod:fly", "opt:map:pirate"]:
+		v61_fail.append("v61_recent_%s" % str(menu_recent))
+	menu_cat = "RECENT"
+	menu_page = 0
+	var recent_pages := _visible_pages()
+	if recent_pages.is_empty() or String(recent_pages[0]["title"]) != "RECENT":
+		v61_fail.append("v61_recent_page")
+	menu_cat = ""
+	menu_page = 0
+	var cat_pages := _visible_pages()
+	var cat_total := 0
+	for cp in cat_pages:
+		cat_total += (cp["items"] as Array).size()
+	if cat_total != 9:
+		v61_fail.append("v61_categories_%d" % cat_total)
+	# Menu remembers category/page on reopen.
+	menu_cat = "PLAYER"
+	menu_page = 2
+	_set_menu_open(false)
+	_set_menu_open(true)
+	if menu_cat != "PLAYER" or menu_page != 2:
+		v61_fail.append("v61_menu_not_remembered")
+	_set_menu_open(false)
+	menu_cat = ""
+	menu_page = 0
+	# Floor grid narrow + gamemode cleanup.
+	_build_contact_grid()
+	if _near_platforms(Vector3(0, 0, 12)).size() >= platforms.size() / 2:
+		v61_fail.append("v61_floor_grid_wide")
+	player_infected = true
+	_set_gamemode("free_roam")
+	if player_infected:
+		v61_fail.append("v61_infection_not_cleared")
+	if AREA_CENTERS.size() != 13:
+		v61_fail.append("v61_zones")
+	if v61_fail.is_empty():
+		print("[V61] PASS recent+remembered-menu categories=9 floor_grid=%d/%d mode_cleanup zones=13" % [_near_platforms(Vector3(0, 0, 12)).size(), platforms.size()])
+	else:
+		failures.append_array(v61_fail)
 	if failures.is_empty():
 		print("[MPTEST] SELFTEST PASS host/avatar/transform/sound/tag/modgun/bangun/cleanup/roomcode")
 		get_tree().quit(0)
@@ -10604,11 +10782,11 @@ func _show_quest(qid: String) -> void:
 func _show_whats_new(part: String) -> void:
 	match part:
 		"1":
-			_mp_show_message("6.0 QUALITY FOCUS: 13 best maps, 6 weak maps removed.", 7.0)
+			_mp_show_message("6.1: RECENT menu, menu remembers your page.", 7.0)
 		"2":
-			_mp_show_message("6.0: cleaner spawn, readable signpost, fewer bots = smoother.", 7.0)
+			_mp_show_message("6.1: smoother hands, smarter bots, bug fixes.", 7.0)
 		_:
-			_mp_show_message("6.0: arms + hand tracking + Performance Auto kept.", 7.0)
+			_mp_show_message("6.1: 13 maps, arms + hand tracking + Auto kept.", 7.0)
 
 
 # ---------------------------------------------------------- gamemodes
@@ -13826,4 +14004,54 @@ func _v60_shots() -> void:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png("/tmp/tags60_%s_shot.png" % String(spec[0]))
 		print("[SHOT] v60_%s zones=%d bots=%d props=%d" % [String(spec[0]), AREA_CENTERS.size(), bots.size(), v60_props])
+	get_tree().quit(0)
+
+
+func _v61_shots() -> void:
+	if desktop_help != null:
+		desktop_help.visible = false
+	if desktop_menu != null:
+		desktop_menu.visible = false
+	_set_gamemode("free_roam")
+	_apply_cosmetic("none")
+	shop_pet = "none"
+	_build_pet("none")
+	perf_mode = "medium"
+	_apply_perf_mode(false)
+	# Seed RECENT so the menu shot shows the new category page.
+	menu_recent = ["mod:fly", "mod:speed", "opt:map:pirate", "opt:gamemode:infection", "mod:ghost_monke"]
+	var shots := [
+		["menu_recent", Vector3(0, 0, 18), 0.0, -0.05, true],
+		["forest", Vector3(0, 0, 18), 0.0, -0.10, false],
+		["city", Vector3(0, 0, -30), 0.0, 0.05, false],
+		["dome", Vector3(24, 0, 36), -1.35, 0.05, false],
+	]
+	for spec in shots:
+		rig.position = spec[1]
+		velocity = Vector3.ZERO
+		desktop_yaw = float(spec[2])
+		desktop_pitch = float(spec[3])
+		camera.position = Vector3(0, 1.7, 0)
+		left_hand.position = Vector3(-0.38, 0.85, -0.62)
+		right_hand.position = Vector3(0.38, 0.85, -0.62)
+		if bool(spec[4]):
+			menu_cat = "RECENT"
+			menu_page = 0
+			_set_menu_open(true)
+			menu_root.visible = true
+			_snap_menu_to_hand()
+			# Desktop camera: put menu in front of camera for the shot.
+			if desktop_menu != null:
+				desktop_menu.visible = false
+			menu_root.global_transform = Transform3D(
+				Basis.IDENTITY.scaled(Vector3.ONE * 0.85),
+				Vector3(0, 1.5, 17.3))
+			_refresh_menu()
+		else:
+			_set_menu_open(false)
+			menu_root.visible = false
+		for i in range(34):
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png("/tmp/tags61_%s_shot.png" % String(spec[0]))
+		print("[SHOT] v61_%s zones=%d recent=%d" % [String(spec[0]), AREA_CENTERS.size(), menu_recent.size()])
 	get_tree().quit(0)

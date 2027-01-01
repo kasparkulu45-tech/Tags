@@ -11,7 +11,7 @@ Hand-push locomotion, 13 zones, bots, gamemodes, shop, pets, hand tracking, and 
 
 Open the site in your Quest browser (or scan its QR code with the headset) and install the APK there. No computer, no sideloading.
 
-Current version: **v6.0.0** (arms fix + performance fix + hand tracking).
+Current version: **v6.1.0** (arms fix + performance fix + hand tracking).
 
 ## 📸 Screenshots
 
